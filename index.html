@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#7b5cfa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Thump">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +18,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#131f24;--card:#1b2b32;--ink:#e8eef0;--mute:#8a9ba3;--line:#2f434c;--soft:#22343c;--green-bg:#1d3d2a;--red-bg:#4a2326;--wood:#5b3d27}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Nunito","Segoe UI",Roboto,sans-serif;font-weight:600;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;width:100%;position:fixed;inset:0;overflow:hidden;touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Nunito","Segoe UI",Roboto,sans-serif;font-weight:600;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
@@ -25,7 +26,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chip{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;padding:4px 8px;border-radius:12px}
 .chip b{font-weight:800}
 .chip.s b{color:var(--orange)}.chip.x b{color:var(--gold)}.chip.h b{color:var(--red)}.chip.g{color:var(--mute)}
-#main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:24px}
+#main{flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:fin .18s ease-out;-webkit-overflow-scrolling:touch;padding-bottom:24px}
 #nav{display:flex;border-top:2px solid var(--line);background:var(--bg);padding:6px 6px calc(var(--sab) + 6px)}
 #nav button{flex:1;border:2px solid transparent;background:none;border-radius:14px;padding:6px 0 4px;font-size:11px;font-weight:800;color:var(--mute);letter-spacing:.5px;text-transform:uppercase}
 #nav button span{display:block;font-size:24px;filter:grayscale(1) opacity(.6)}
@@ -81,7 +82,7 @@ textarea{height:84px;font-size:12px;resize:none}
 #lbar i{display:block;height:100%;width:0;background:var(--green);border-radius:8px;transition:width .35s;position:relative}
 #lbar i::after{content:"";position:absolute;left:8px;right:8px;top:3px;height:4px;background:rgba(255,255,255,.35);border-radius:4px}
 #lh{font-weight:800;color:var(--pri);font-size:22px;line-height:1}
-#lbody{flex:1;overflow-y:auto;padding:12px 18px 20px;-webkit-overflow-scrolling:touch}
+#lbody{flex:1;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;overflow-y:auto;padding:12px 18px 20px;-webkit-overflow-scrolling:touch}
 #lfoot{padding:12px 16px calc(var(--sab) + 14px);border-top:2px solid var(--line);transition:background .2s}
 #lfoot.ok{background:var(--green-bg);border-color:transparent}#lfoot.bad{background:var(--red-bg);border-color:transparent}
 #lfb{display:none;align-items:center;gap:10px;margin-bottom:12px}
@@ -96,7 +97,7 @@ textarea{height:84px;font-size:12px;resize:none}
 .opt.sel{border-color:var(--blue);background:rgba(28,176,246,.12);color:var(--blue)}.opt.sel i{border-color:var(--blue);color:var(--blue)}
 .opt.ok{border-color:var(--green);background:var(--green-bg);color:var(--green-d)}.opt.bad{border-color:var(--red);background:var(--red-bg);color:var(--red-d)}
 .spk{width:72px;height:60px;border-radius:16px;border:2px solid var(--blue);border-bottom-width:5px;background:rgba(28,176,246,.12);font-size:28px;display:block;margin:6px 0 10px}
-.fbw{overflow-x:auto;margin:6px -4px;padding:4px}.fb{display:block;margin:0 auto;max-width:none}
+.fbw{overflow:hidden;margin:6px 0;padding:4px}.fb{display:block;margin:0 auto;height:auto}
 .fb .cell{fill:transparent;cursor:pointer}
 .teach{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px;text-align:center}
 .bubble{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;font-size:18px;line-height:1.35;text-align:left;margin-top:8px;width:100%}
@@ -124,7 +125,7 @@ textarea{height:84px;font-size:12px;resize:none}
 .lnk{background:none;border:0;color:var(--blue);font-weight:800;padding:10px;display:block;margin:6px auto;text-transform:uppercase;letter-spacing:.7px;font-size:13px}
 /* sheet */
 #sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
-#sheet>div{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 18px calc(var(--sab) + 20px);max-height:92%;overflow-y:auto;animation:up .22s ease-out}
+#sheet>div{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 18px calc(var(--sab) + 20px);max-height:92%;overflow-x:hidden;overscroll-behavior:contain;overflow-y:auto;animation:up .22s ease-out}
 #sheet.full>div{height:100%;max-height:100%;border-radius:0;padding-top:calc(var(--sat) + 14px)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 #sheet h3{margin:0 0 6px;font-size:22px}#sheet p{color:var(--mute);margin:4px 0 14px;line-height:1.35}
@@ -141,6 +142,18 @@ textarea{height:84px;font-size:12px;resize:none}
 .tool.sm{margin:8px 0;width:100%;padding:10px 14px}.tool.sm em{font-size:26px}
 .sci li{margin:0 0 12px;line-height:1.35;color:var(--ink)}.sci li small{display:block;color:var(--mute);margin-top:2px}.sci a{color:var(--blue);font-weight:700}
 .chip.h{cursor:pointer}
+
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#lesson{animation:up .2s ease-out}
+input,select{-webkit-user-select:text;user-select:text}
+button,a{touch-action:manipulation}
+.prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--line);padding:11px 0}.prow:first-of-type{border-top:0}
+.prow .pk{font-size:22px}.prow b{display:block;font-size:16px}.prow small{color:var(--mute);font-size:13px;font-weight:600}.prow i{margin-left:auto;color:var(--mute);font-style:normal;font-size:22px}
+.prow.dn b{color:var(--mute);text-decoration:line-through}
+.wk{display:flex;align-items:flex-end;gap:8px;height:90px;margin:10px 0 4px}.wk div{flex:1;text-align:center;font-size:11px;color:var(--mute)}.wk i{display:block;background:var(--pri);border-radius:6px 6px 0 0;min-height:3px;margin-bottom:3px}.wk i.t{background:var(--green)}
+.leg{display:flex;gap:12px;font-size:12px;color:var(--mute);justify-content:center}.leg b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.bigc{font-size:72px;font-weight:800;text-align:center;line-height:1.1;margin:8px 0}.cps.c{justify-content:center}.cps span.on{background:var(--pri);border-color:var(--pri);color:#fff}
+#rpad,.pad{touch-action:none}
 </style>
 </head>
 <body>
@@ -189,10 +202,14 @@ const nearNotes=(n,k=3)=>{const i=NOTES.indexOf(n);return [1,-1,2,-2,3,-3,5,7].m
 
 /* ============ state ============ */
 const KEY='thump.v1';
-const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dayXp:{},sound:true,fl:'',goal:30,hideInstall:false});
+const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const streakNow=()=>(S.last===ymd()||S.last===yest())?S.streak:0;
+const didNow=()=>{if(!S.did||S.did.d!==ymd())S.did={d:ymd()};return S.did};
+const mark=k=>{didNow()[k]=1;save()};
+function addXp(n){const t=ymd(),before=S.dayXp[t]||0;S.xp+=n;S.dayXp[t]=before+n;let msg='';if(S.last!==t){S.streak=S.last===yest()?S.streak+1:1;S.last=t;msg=`🔥 ${S.streak} day streak!`}save();updateTop();return {msg,goal:before<S.goal&&before+n>=S.goal}}
+function logPractice(sec){if(sec<20)return 0;const m=sec/60;S.min[ymd()]=(S.min[ymd()]||0)+m;save();return m}
 function updateTop(){$('#cS').textContent=streakNow();$('#cX').textContent=S.xp;$('#cH').textContent=dueList().length}
 
 /* ============ audio ============ */
@@ -242,7 +259,7 @@ function mascot(mood='happy',size=120){
 }
 function fbSVG(o){
   const dm=Math.max(o.max??5,3),fw=Math.max(36,Math.min(62,Math.floor(255/dm))),lx=26,ow=40,nx=lx+ow,W=nx+dm*fw+14,ys=[34,68,102,136],H=180;
-  let s=`<div class="fbw"><svg class="fb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+  let s=`<div class="fbw"><svg class="fb" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">`;
   s+=`<rect x="${nx}" y="14" width="${W-nx-6}" height="142" rx="6" fill="var(--wood)"/>`;
   for(let i=1;i<=dm;i++)s+=`<line x1="${nx+i*fw}" y1="14" x2="${nx+i*fw}" y2="156" stroke="#d9d3c9" stroke-width="2"/>`;
   s+=`<rect x="${nx-4}" y="12" width="7" height="146" rx="2" fill="#f2efe6"/>`;
@@ -258,7 +275,7 @@ function fbSVG(o){
 }
 function tabSVG(seq,hi){
   const gap=50,W=44+seq.length*gap+10,ys=[24,52,80,108];
-  let s=`<div class="fbw"><svg class="fb" viewBox="0 0 ${W} 136" width="${W}" height="136">`;
+  let s=`<div class="fbw"><svg class="fb" viewBox="0 0 ${W} 136" style="width:100%;max-width:${W}px">`;
   ys.forEach((y,i)=>{s+=`<line x1="34" y1="${y}" x2="${W-6}" y2="${y}" stroke="var(--mute)" stroke-width="1.6"/><text x="12" y="${y+6}" font-size="16" font-weight="800" fill="var(--mute)">${STRN[i]}</text>`});
   seq.forEach(([si,f],k)=>{const x=44+k*gap+gap/2,y=ys[si];
     s+=k===hi?`<circle cx="${x}" cy="${y}" r="14" fill="var(--pri)"/><text x="${x}" y="${y+6}" font-size="17" font-weight="800" text-anchor="middle" fill="#fff">${f}</text>`:`<rect x="${x-12}" y="${y-12}" width="24" height="24" rx="6" fill="var(--bg)"/><text x="${x}" y="${y+6}" font-size="17" font-weight="800" text-anchor="middle" fill="var(--ink)">${f}</text>`});
@@ -523,6 +540,7 @@ function openSong(id){
   openSheet(`<h3>${esc(s.t)}</h3><p style="margin:0 0 6px">${esc(s.a||'')}${s.a&&s.key?' · ':''}${esc(s.key||'')}</p>
    <div class="cps">${s.prog.map(c=>`<span>${esc(c)}</span>`).join('')}</div>
    <div class="row"><span>Target tempo<br><small style="color:var(--mute);font-weight:600">Tap along with the song to find it</small></span><div class="seg"><button id="bm">−</button><button id="bv" style="min-width:52px">${S.bpm[id]||90}</button><button id="bp">+</button><button id="bt">Tap</button></div></div>
+   <button class="tool sm" id="plAlong"><em>▶️</em><div><b>Play along on your bass</b><small>Count-in, one chord per bar, loops. Logs your time.</small></div></button>
    ${ls.map(l=>`<button class="tool sm" data-l="${l.id}"><em>${l.i}</em><div><b>${l.t}</b><small>${l.d} ${S.done[l.id]?'⭐'.repeat(S.done[l.id]):''}</small></div></button>`).join('')}
    <a class="lnk" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Find bass tab ↗</a>
    ${custom?'<button class="lnk" id="delS" style="color:var(--red)">Delete song</button>':''}`,{},()=>{
@@ -531,6 +549,7 @@ function openSong(id){
     let taps=[];$('#bt').onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);blip(520,.04,0,.15);
       if(taps.length>=4){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);set(60000/d)}else toast(`Keep tapping… ${taps.length}/4`)};
     $$('.tool[data-l]').forEach(b=>b.onclick=()=>{click();const l=ls.find(x=>x.id===b.dataset.l);closeSheet();startLesson(l)});
+    $('#plAlong').onclick=()=>{click();closeSheet();openPlayAlong(id)};
     const d=$('#delS');if(d)d.onclick=()=>{S.songs=S.songs.filter(x=>x.id!==id);save();closeSheet();renderSongs()};
   });
 }
@@ -550,6 +569,116 @@ function openAddSong(){
       if(!pr){toast('Chords look off. Example: A F#m D E');return}
       const sg={id:'c'+Date.now().toString(36),t,a:$('#na').value.trim(),key:$('#nk').value,prog:pr};
       S.songs.push(sg);save();closeSheet();renderSongs();openSong(sg.id);
+    };
+  });
+}
+
+
+/* ============ note drill ============ */
+const drKey=(si,f)=>si+':'+f;
+function drPick(pool,avoid){
+  const w=pool.map(p=>{const k=drKey(p.si,p.f),e=S.dr[k];let x=!e?3:1+(1-e.ok/e.n)*4+(e.ms>3500?1:0);if(avoid.includes(k))x=.05;return x});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0];
+}
+function openDrill(){
+  const head=`<div class="shh"><h3>Note drill</h3><button id="shx" aria-label="Close">✕</button></div>`;
+  const N=20;
+  const start=()=>{
+    openSheet(head+`<div class="cen">${mascot('think',90)}</div><p class="cen">${N} quick cards. Thump asks you more about the notes you miss or are slow on, and brings misses back within a few cards.</p>
+     <div class="seg" id="rg" style="justify-content:center;margin:10px 0">${[[5,'Frets 0–5'],[7,'0–7'],[12,'0–12']].map(([v,t])=>`<button data-v="${v}" class="${(S.drMax||5)===v?'on':''}">${t}</button>`).join('')}</div>
+     <button class="btn big" id="dgo">Start</button>`,{full:true},()=>{
+      $('#shx').onclick=closeSheet;
+      $$('#rg button').forEach(b=>b.onclick=()=>{S.drMax=+b.dataset.v;save();$$('#rg button').forEach(x=>x.classList.toggle('on',x===b))});
+      $('#dgo').onclick=run});
+  };
+  const run=()=>{
+    const max=S.drMax||5,pool=[];for(let si=0;si<4;si++)for(let f=0;f<=max;f++)pool.push({si,f});
+    let n=0,ok=0,best=0,streak=0,tsum=0,recent=[],queue=[],miss={},t00=Date.now();
+    openSheet(head+`<div class="bar" style="margin:0 0 6px"><i id="dbar" style="width:0%"></i></div><div class="hint" id="dst"></div><div id="dc"></div>`,{full:true,sticky:true},()=>{
+      $('#shx').onclick=()=>{logPractice((Date.now()-t00)/1000);closeSheet()};next()});
+    function next(){
+      if(n>=N){finish();return}
+      $('#dbar').style.width=(n/N*100)+'%';$('#dst').textContent=`${n+1} of ${N}${streak>1?` · 🔥 ${streak} in a row`:''}`;
+      let p,qi=queue.findIndex(q=>q.due<=n);
+      if(qi>=0){p=queue.splice(qi,1)[0].p}else p=drPick(pool,recent);
+      recent=[drKey(p.si,p.f),...recent].slice(0,4);
+      const note=noteAt(p.si,p.f),t0=Date.now(),kind=Math.random()<.5?'name':'find';
+      const dc=$('#dc');delete dc.dataset.d;
+      if(kind==='name'){
+        const opts=shuffle([note,...nearNotes(note)]);
+        dc.innerHTML=`<h1 class="q">What note is this?</h1>${fbSVG({max:Math.max(max,4),hl:[[p.si,p.f]],q:true})}<div class="opts">${opts.map((o,i)=>`<button class="opt" data-n="${o}"><span class="k">${i+1}</span>${o}</button>`).join('')}</div><div id="dfb" class="hint"></div>`;
+        $$('.opt',dc).forEach(b=>b.onclick=()=>{if(dc.dataset.d)return;dc.dataset.d=1;const good=b.dataset.n===note;
+          $$('.opt',dc).forEach(x=>{if(x.dataset.n===note)x.classList.add('ok')});if(!good)b.classList.add('bad');
+          done(p,good,Date.now()-t0,note)});
+      }else{
+        dc.innerHTML=`<h1 class="q">Tap ${note} on the ${STRN[p.si]} string</h1>${fbSVG({max:Math.max(max,4),tap:true,hl:[]})}<div id="dfb" class="hint"></div>`;
+        $$('.cell',dc).forEach(c=>c.onclick=()=>{if(dc.dataset.d)return;const si=+c.dataset.s,f=+c.dataset.f;tone(midiAt(si,f),.7);
+          if(si!==p.si)return;                       // only the asked string counts
+          dc.dataset.d=1;const good=noteAt(si,f)===note;
+          const svg=$('.fbw',dc);svg.outerHTML=fbSVG({max:Math.max(max,4),hl:good?[[si,f,note,'var(--green)']]:[[si,f,noteAt(si,f),'var(--red)'],[p.si,p.f,note,'var(--green)']]});
+          done(p,good,Date.now()-t0,note)});
+      }
+    }
+    function done(p,good,ms,note){
+      const k=drKey(p.si,p.f),e=S.dr[k]||{n:0,ok:0,ms:0},dt=Math.min(8000,ms);
+      e.n++;if(good)e.ok++;e.ms=e.n===1?dt:Math.round(e.ms*.7+dt*.3);S.dr[k]=e;save();
+      n++;tsum+=dt;if(good){ok++;streak++;best=Math.max(best,streak);sfxOK()}else{streak=0;sfxBad();miss[note+' · '+STRN[p.si]]=1;queue.push({p,due:n+3})}
+      $('#dfb').innerHTML=good?'<b style="color:var(--green-d)">Nice!</b>':`<b style="color:var(--red)">That is ${note} on the ${STRN[p.si]} string.</b> It comes back soon.`;
+      setTimeout(next,good?550:1700);
+    }
+    function finish(){
+      const m=logPractice((Date.now()-t00)/1000),acc=Math.round(ok/n*100),r=addXp(8);mark('drill');
+      const weak=Object.keys(miss).slice(0,4);
+      openSheet(`<div class="cen">${mascot(acc>=85?'cheer':'happy',120)}<h3>Drill done!</h3></div>
+       <div class="summ"><div style="border-color:var(--green)"><small style="background:var(--green)">Accuracy</small><b style="color:var(--green-d)">${acc}%</b></div><div style="border-color:var(--blue)"><small style="background:var(--blue)">Avg speed</small><b style="color:var(--blue)">${(tsum/n/1000).toFixed(1)}s</b></div><div style="border-color:var(--gold)"><small style="background:var(--gold)">XP</small><b style="color:var(--gold)">⚡ 8</b></div></div>
+       ${r.msg?`<p class="cen" style="color:var(--orange);font-weight:800">${r.msg}</p>`:''}${weak.length?`<p class="cen">Tricky ones: <b>${weak.join(', ')}</b>. They will show up more next time.</p>`:'<p class="cen">No misses. Try a bigger fret range.</p>'}
+       <button class="btn big" id="again">Another round</button><button class="lnk" id="dx">Done</button>`,{sticky:true,onclose:()=>go(TAB)},()=>{$('#again').onclick=()=>{sheetClose=null;closeSheet();openDrill()};$('#dx').onclick=closeSheet});
+      confetti();sfxWin();
+    }
+  };
+  start();
+}
+function heatHTML(){
+  const hl=Object.keys(S.dr).map(k=>{const [si,f]=k.split(':').map(Number),e=S.dr[k],a=e.ok/e.n;return f>12?null:[si,f,noteAt(si,f),a>=.85&&e.ms<3500?'var(--green)':a>=.6?'#e0a800':'var(--red)']}).filter(Boolean);
+  if(!hl.length)return '<p>Do a Note drill and your neck fills in here: green is solid, gold is shaky, red needs work.</p>';
+  return fbSVG({max:12,hl})+'<div class="leg"><span><b style="background:var(--green)"></b>Solid</span><span><b style="background:#e0a800"></b>Shaky</span><span><b style="background:var(--red)"></b>Weak</span></div>';
+}
+
+/* ============ play along ============ */
+function openPlayAlong(sid){
+  const s=allSongs().find(x=>x.id===sid);if(!s)return;
+  const flat=s.prog.some(c=>/^[A-G]b/.test(c)),dn=n=>flat?(FL[n]||n):n,roots=s.prog.map(chordRoot);
+  let bpm=S.bpm[sid]||90,run=false,b=0,next=0,hints=true,hear=false,ms=0,t0=0,tm=null,ui=null;
+  const fbFor=i=>{const p=rootPos(roots[i]);return fbSVG({max:Math.max(5,p.f),hl:[[p.si,p.f,dn(roots[i])]]})};
+  const stop=()=>{if(!run)return;run=false;clearInterval(tm);ms+=Date.now()-t0;$('#pgo').textContent='Start';$('#pgo').classList.add('green')};
+  const finish=()=>{stop();const m=logPractice(ms/1000);ms=0;if(m){mark('play');const xp=Math.min(20,Math.floor(m)*2);if(xp){addXp(xp);toast(`${m.toFixed(1)} min logged · +${xp} XP`)}else toast(`${m.toFixed(1)} min logged`)}};
+  openSheet(`<div class="shh"><h3>${esc(s.t)}</h3><button id="shx" aria-label="Close">✕</button></div>
+   <p style="margin:0 0 4px">Play the root of each chord on your bass, one chord per bar. Count in, then loop.</p>
+   <div class="cps c" id="pcs">${s.prog.map((c,i)=>`<span data-i="${i}">${esc(c)}</span>`).join('')}</div>
+   <div class="bigc" id="pc">Ready</div><div class="dots" id="pd">${[0,1,2,3].map(()=>'<span></span>').join('')}</div>
+   <div id="pf"></div>
+   <div class="row"><span>Tempo</span><div class="seg"><button id="pm">−</button><button id="pv" style="min-width:52px">${bpm}</button><button id="pp">+</button></div></div>
+   <div class="row"><span>Show the neck</span><div class="seg" id="ph"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+   <div class="row"><span>Hear the root</span><div class="seg" id="pr"><button data-v="1">On</button><button data-v="0" class="on">Off</button></div></div>
+   <button class="btn big green" id="pgo">Start</button><div class="hint" id="pt" style="margin-top:8px"></div>`,{full:true,sticky:true,onclose:finish},()=>{
+    $('#shx').onclick=closeSheet;
+    const setB=v=>{bpm=clampB(v);S.bpm[sid]=bpm;save();$('#pv').textContent=bpm};
+    $('#pm').onclick=()=>setB(bpm-5);$('#pp').onclick=()=>setB(bpm+5);
+    $$('#ph button').forEach(x=>x.onclick=()=>{hints=x.dataset.v==='1';$$('#ph button').forEach(y=>y.classList.toggle('on',y===x));if(!hints)$('#pf').innerHTML='';});
+    $$('#pr button').forEach(x=>x.onclick=()=>{hear=x.dataset.v==='1';$$('#pr button').forEach(y=>y.classList.toggle('on',y===x))});
+    const show=(beat)=>{               // beat counts from 0; first 4 are the count-in
+      const dots=$$('#pd span');dots.forEach((d,i)=>d.classList.toggle('on',i===beat%4));
+      if(beat<4){$('#pc').textContent=String(beat+1);$$('#pcs span').forEach(x=>x.classList.remove('on'));return}
+      const bar=Math.floor((beat-4)/4),ci=bar%roots.length;
+      if((beat-4)%4===0){$('#pc').textContent=s.prog[ci];$$('#pcs span').forEach((x,i)=>x.classList.toggle('on',i===ci));if(hints)$('#pf').innerHTML=fbFor(ci)}
+    };
+    $('#pgo').onclick=()=>{
+      if(run){finish();return}
+      run=true;b=0;t0=Date.now();const a=ac();next=a.currentTime+.15;$('#pgo').textContent='Stop';$('#pgo').classList.remove('green');
+      tm=setInterval(()=>{if(!run)return;while(next<a.currentTime+.15){const k=b,beatInBar=k%4;tick(next,beatInBar===0);
+        if(hear&&k>=4&&beatInBar===0){const p=rootPos(roots[Math.floor((k-4)/4)%roots.length]);tone(midiAt(p.si,p.f),60/bpm*3.6,next-a.currentTime,.35)}
+        setTimeout(()=>{if(run)show(k)},Math.max(0,(next-a.currentTime)*1000));next+=60/bpm;b++}
+        $('#pt').textContent='Practiced '+Math.floor((ms+Date.now()-t0)/60000)+':'+String(Math.floor(((ms+Date.now()-t0)/1000)%60)).padStart(2,'0')},25);
     };
   });
 }
@@ -591,12 +720,21 @@ function renderLearn(){
   let h='';
   if(!standalone&&!S.hideInstall)h+=`<div class="card ban"><div>${mascot('wink',64)}</div><div><h3>Add me to your Home Screen</h3><p>In Safari tap Share ⬆️, then <b>Add to Home Screen</b>.</p><button class="btn sm ghost" id="hideInst">Got it</button></div></div>`;
   h+=`<div class="card"><h3>Daily goal · ${Math.min(today,S.goal)}/${S.goal} XP</h3><div class="bar"><i style="width:${Math.min(100,today/S.goal*100)}%"></i></div></div>`;
-  const due=dueList().length,anyDone=doneLessons().length;
-  h+=`<div class="card"><div class="row" style="border:0;padding:0"><div><h3>🧠 Smart Review</h3><p>${due?`${due} lesson${due>1?'s':''} due. A few minutes locks them in.`:anyDone?'Nothing due. Reviews unlock a day after each lesson.':'Finish a lesson and Thump schedules reviews.'}</p></div>${due?'<button class="btn sm" id="srGo">Review</button>':anyDone?'<button class="btn sm ghost" id="srGo">Extra</button>':''}</div></div>`;
+  const due=dueList().length,anyDone=doneLessons().length,dd=didNow(),curL=cur?byId(cur):null;
+  const prow=(a,ok,ic,t,sm)=>`<button class="prow ${ok?'dn':''}" data-a="${a}"><span class="pk">${ok?'✅':ic}</span><div><b>${t}</b><small>${sm}</small></div><i>›</i></button>`;
+  h+=`<div class="card"><h3>Today's plan</h3><p>About 15 minutes, in this order: recall old stuff, learn something new, then play it for real.</p>
+   ${prow('rev',dd.rev||!due,'🧠','Smart Review',dd.rev?'Done':due?`${due} due`:anyDone?'Nothing due. Tap for extra practice.':'Unlocks a day after your first lesson')}
+   ${prow('les',dd.les,'🎸',curL?curL.t:'Replay any lesson',dd.les?'Done':'Next lesson')}
+   ${prow('drill',dd.drill,'🎯','Note drill','20 quick cards, aimed at your weak notes')}
+   ${prow('play',dd.play,'🥁','Play along on your bass','Real-instrument time is what builds the skill')}</div>`;
   h+=UNITS.map((u,ui)=>`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="ubar"><small>UNIT ${ui+1}</small><h2>${u.title}</h2><p>${u.sub}</p></div><div class="nodes">${u.lessons.map((l,i)=>nodeHTML(l,i,st,cur)).join('')}</div></section>`).join('');
   h+=ALL.every(l=>st[l.id].done)?`<div class="card cen">${mascot('cheer',120)}<h3>Course complete! 🏆</h3><p>You finished all five units. Replay any lesson to keep your streak going.</p></div>`:`<div class="card cen"><p>More units coming soon. Replay any lesson to earn more XP.</p></div>`;
   $('#main').innerHTML=h;
-  const sg=$('#srGo');if(sg)sg.onclick=()=>{click();startReview(!due)};
+  $$('.prow').forEach(b=>b.onclick=()=>{click();const a=b.dataset.a;
+    if(a==='rev')startReview(!due);
+    else if(a==='les'){const l=curL||ALL[0];startLesson(l)}
+    else if(a==='drill')openDrill();
+    else{const sg=allSongs().find(x=>songProg(x)>0);if(sg)openPlayAlong(sg.id);else{go('songs');toast('Pick a song, then tap Play along')}}});
   const hi=$('#hideInst');if(hi)hi.onclick=()=>{S.hideInstall=true;save();renderLearn()};
   $$('.node').forEach(n=>n.onclick=()=>{const l=byId(n.dataset.id),s=st[l.id];click();
     if(!s.open&&!s.done){toast('Finish the lesson before this one to unlock it');return}
@@ -605,16 +743,25 @@ function renderLearn(){
 }
 function renderPractice(){
   $('#main').innerHTML=`<h1 class="hd">Practice</h1>
+  <button class="tool" id="drillBtn"><em>⚡</em><div><b>Note drill</b><small>Quick cards that target your weak notes</small></div></button>
   <button class="tool" data-tool="tuner"><em>🎯</em><div><b>Tune by ear</b><small>Hear the E A D G target notes</small></div></button>
   <button class="tool" data-tool="metro"><em>🥁</em><div><b>Metronome</b><small>Keep time, 40 to 200 BPM</small></div></button>
   <button class="tool" data-tool="board"><em>🗺️</em><div><b>Fretboard explorer</b><small>Tap any fret to hear and name the note</small></div></button>
   <div class="card"><h3>Tip</h3><p>Headphones help you hear the low notes. Lessons play bass-like tones, so turn your volume up a little.</p></div>`;
-  $$('.tool').forEach(b=>b.onclick=()=>{click();openTool(b.dataset.tool)});
+  $('#drillBtn').onclick=()=>{click();openDrill()};
+  $$('.tool[data-tool]').forEach(b=>b.onclick=()=>{click();openTool(b.dataset.tool)});
+}
+function weekBars(){
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([ymd(d),['S','M','T','W','T','F','S'][d.getDay()]])}
+  const v=days.map(([k])=>Math.round(S.min[k]||0)),mx=Math.max(10,...v),tot=v.reduce((a,b)=>a+b,0);
+  return `<p style="margin:0">${tot} min of drills, play-along and metronome. Goal: 10 a day.</p><div class="wk">${days.map(([k,l],i)=>`<div><i class="${v[i]>=10?'t':''}" style="height:${Math.round(v[i]/mx*70)}px"></i>${l}</div>`).join('')}</div>`;
 }
 function renderMe(){
   const done=ALL.filter(l=>S.done[l.id]).length;
   $('#main').innerHTML=`<div class="cen" style="padding-top:14px">${mascot('happy',130)}<h1 style="margin:0">Bassist</h1><p style="color:var(--mute);margin:2px 0">Learn bass one lesson at a time</p></div>
   <div class="stat"><div><b>🔥 ${streakNow()}</b><small>Day streak</small></div><div><b>⚡ ${S.xp}</b><small>Total XP</small></div><div><b>✅ ${done}/${ALL.length}</b><small>Lessons</small></div><div><b>🧠 ${dueList().length}</b><small>Reviews due</small></div></div>
+  <div class="card"><h3>Practice this week</h3>${weekBars()}</div>
+  <div class="card"><h3>Your fretboard map</h3>${heatHTML()}</div>
   <div class="card"><div class="row"><span>Daily goal</span><div class="seg" id="goals">${[10,20,30,50].map(g=>`<button data-g="${g}" class="${S.goal===g?'on':''}">${g}</button>`).join('')}</div></div>
   <div class="row"><span>Sound effects</span><div class="seg" id="snd"><button data-v="1" class="${S.sound?'on':''}">On</button><button data-v="0" class="${S.sound?'':'on'}">Off</button></div></div>
   <div class="row"><span>Reset all progress</span><button class="btn sm red" id="reset">Reset</button></div></div>
@@ -624,7 +771,7 @@ function renderMe(){
   $$('#snd button').forEach(b=>b.onclick=()=>{S.sound=b.dataset.v==='1';save();renderMe()});
   $('#reset').onclick=()=>openSheet(`<h3>Reset everything?</h3><p>This erases your XP, streak and lesson progress on this device.</p><button class="btn big red" id="yes">Yes, reset</button><button class="lnk" id="no">Cancel</button>`,{},()=>{$('#no').onclick=closeSheet;$('#yes').onclick=()=>{S=defaults();save();closeSheet();go('learn');updateTop()}});
 }
-function go(t){TAB=t;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#main').scrollTop=0;({learn:renderLearn,songs:renderSongs,practice:renderPractice,me:renderMe})[t]();updateTop()}
+function go(t){TAB=t;S.tab=t;save();$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#main').scrollTop=0;({learn:renderLearn,songs:renderSongs,practice:renderPractice,me:renderMe})[t]();updateTop()}
 
 /* ============ sheet / toast / confetti ============ */
 let sheetClose=null;
@@ -767,6 +914,7 @@ function finishLesson(){
   if(R.cleanup)R.cleanup();
   const l=R.l,perfect=R.mistakes===0,stars=perfect?3:R.mistakes<=2?2:1,gain=xpFor(l)+(perfect?5:0),acc=R.graded?Math.round(R.firstOK/R.graded*100):100;
   const wasDone=!!S.done[l.id],firstSR=!l.sr&&!S.sr[l.id];
+  mark(l.sr?'rev':'les');
   if(l.sr)Object.keys(R.res).forEach(id=>srUpdate(id,R.res[id].bad));
   else{S.done[l.id]=Math.max(S.done[l.id]||0,stars);srUpdate(l.id,R.mistakes)}
   const before=S.dayXp[ymd()]||0;S.xp+=gain;S.dayXp[ymd()]=before+gain;
@@ -782,7 +930,7 @@ function finishLesson(){
 }
 /* ============ tools ============ */
 function openTool(name){
-  const stopAll=()=>{if(openTool.t)clearInterval(openTool.t);openTool.t=null;if(openTool.m)clearInterval(openTool.m);openTool.m=null};
+  const stopAll=()=>{if(openTool.ms){logPractice((Date.now()-openTool.ms)/1000);openTool.ms=0}if(openTool.t)clearInterval(openTool.t);openTool.t=null;if(openTool.m)clearInterval(openTool.m);openTool.m=null};
   const head=(t)=>`<div class="shh"><h3>${t}</h3><button id="shx" aria-label="Close">✕</button></div>`;
   if(name==='tuner'){
     let oct=0;
@@ -798,8 +946,8 @@ function openTool(name){
       $('#shx').onclick=closeSheet;
       const set=v=>{bpm=Math.max(40,Math.min(200,v));$('#mb').textContent=bpm;$('#mr').value=bpm};
       $('#mr').oninput=e=>set(+e.target.value);$("#mminus").onclick=()=>set(bpm-5);$("#mplus").onclick=()=>set(bpm+5);
-      $('#mgo').onclick=()=>{if(run){run=false;clearInterval(openTool.m);openTool.m=null;$('#mgo').textContent='Start';$$('.dots span').forEach(d=>d.classList.remove('on'));return}
-        run=true;beat=0;const a=ac();next=a.currentTime+.1;$('#mgo').textContent='Stop';
+      $('#mgo').onclick=()=>{if(run){run=false;if(openTool.ms){logPractice((Date.now()-openTool.ms)/1000);openTool.ms=0}clearInterval(openTool.m);openTool.m=null;$('#mgo').textContent='Start';$$('.dots span').forEach(d=>d.classList.remove('on'));return}
+        run=true;beat=0;openTool.ms=Date.now();const a=ac();next=a.currentTime+.1;$('#mgo').textContent='Stop';
         openTool.m=setInterval(()=>{while(next<a.currentTime+.15){tick(next,beat%4===0);const b=beat%4;setTimeout(()=>{$$('.dots span').forEach((d,i)=>d.classList.toggle('on',i===b))},Math.max(0,(next-a.currentTime)*1000));next+=60/bpm;beat++}},25)};
     });
   }else{
@@ -817,7 +965,9 @@ $('#chipR').onclick=()=>{click();startReview(false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTop()});
 setInterval(()=>{if($('#lesson').hidden)updateTop()},30000);
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-go('learn');
+go(['learn','songs','practice','me'].includes(S.tab)?S.tab:'learn');
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault());
 </script>
 </body>
 </html>
