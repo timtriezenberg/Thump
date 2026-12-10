@@ -145,7 +145,8 @@ textarea{height:84px;font-size:12px;resize:none}
 
 @keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #lesson{animation:up .2s ease-out}
-input,select{-webkit-user-select:text;user-select:text}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+textarea.in{height:110px;resize:none;font-size:13px;word-break:break-all}
 button,a{touch-action:manipulation}
 .prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--line);padding:11px 0}.prow:first-of-type{border-top:0}
 .prow .pk{font-size:22px}.prow b{display:block;font-size:16px}.prow small{color:var(--mute);font-size:13px;font-weight:600}.prow i{margin-left:auto;color:var(--mute);font-style:normal;font-size:22px}
@@ -202,9 +203,16 @@ const nearNotes=(n,k=3)=>{const i=NOTES.indexOf(n);return [1,-1,2,-2,3,-3,5,7].m
 
 /* ============ state ============ */
 const KEY='thump.v1';
-const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false});
+const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('thump',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+let idbReady=false;
+const idbPut=v=>{if(!idbReady)return;try{idbOpen().then(db=>{db.transaction('s','readwrite').objectStore('s').put(v,'state')}).catch(()=>{})}catch(e){}};
+const idbGet=()=>{try{return idbOpen().then(db=>new Promise(res=>{const q=db.transaction('s').objectStore('s').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}catch(e){return Promise.resolve(null)}};
+function save(){S.ts=Date.now();const j=JSON.stringify(S);save.ok=true;try{localStorage.setItem(KEY,j)}catch(e){save.ok=false}idbPut(j)}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+const packCode=()=>'THUMP1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+function unpackCode(t){try{t=(t||'').trim();if(!t.startsWith('THUMP1:'))return null;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(7)))));return o&&typeof o==='object'&&o.done&&typeof o.xp==='number'?o:null}catch(e){return null}}
 const streakNow=()=>(S.last===ymd()||S.last===yest())?S.streak:0;
 const didNow=()=>{if(!S.did||S.did.d!==ymd())S.did={d:ymd()};return S.did};
 const mark=k=>{didNow()[k]=1;save()};
@@ -683,6 +691,20 @@ function openPlayAlong(sid){
   });
 }
 
+
+/* ============ backup / restore ============ */
+function openBackup(){
+  const code=packCode();
+  openSheet(`<h3>Your progress code</h3><p>Copy this, open Thump on the other device or app, go to Me, tap Restore, and paste it.</p><textarea class="in" id="bk" readonly>${code}</textarea><button class="btn big" id="bkcopy">Copy</button>`,{},()=>{
+    const ta=$('#bk');ta.onfocus=()=>ta.select();
+    $('#bkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Copied')}catch(e){ta.focus();ta.select();ta.setSelectionRange(0,code.length);toast('Selected. Tap Copy in the popup.')}}});
+}
+function openRestore(){
+  openSheet(`<h3>Restore progress</h3><p>Paste your code. This replaces what is saved here.</p><textarea class="in" id="rc" placeholder="THUMP1:..."></textarea><button class="btn big" id="rgo">Restore</button>`,{},()=>{
+    $('#rgo').onclick=()=>{const o=unpackCode($('#rc').value);if(!o){toast('That code does not look right');return}
+      S=Object.assign(defaults(),o);save();closeSheet();go('learn');toast('Progress restored ✅')}});
+}
+
 /* ============ science sheet ============ */
 const SRC=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 function openScience(){
@@ -701,7 +723,7 @@ function openScience(){
 
 /* ============ learn / practice / fretlab / me views ============ */
 let TAB='learn';
-function lessonStates(){let prev=true;const o={};for(const l of ALL){o[l.id]={done:!!S.done[l.id],open:prev};prev=!!S.done[l.id]}return o}
+function lessonStates(){let prev=true;const o={};for(const l of ALL){o[l.id]={done:!!S.done[l.id],open:prev||!!S.free};prev=!!S.done[l.id]}return o}
 const SAY=['Ready to groove?','Let\'s go!','Bass is life 🎸','One more lesson?','Low end, big heart!','Keep your streak alive!'];
 function nodeHTML(l,i,st,cur){
   const s=st[l.id],off=[0,38,56,38,0,-38,-56,-38][i%8],isCur=cur===l.id;
@@ -722,6 +744,7 @@ function renderLearn(){
   h+=`<div class="card"><h3>Daily goal · ${Math.min(today,S.goal)}/${S.goal} XP</h3><div class="bar"><i style="width:${Math.min(100,today/S.goal*100)}%"></i></div></div>`;
   const due=dueList().length,anyDone=doneLessons().length,dd=didNow(),curL=cur?byId(cur):null;
   const prow=(a,ok,ic,t,sm)=>`<button class="prow ${ok?'dn':''}" data-a="${a}"><span class="pk">${ok?'✅':ic}</span><div><b>${t}</b><small>${sm}</small></div><i>›</i></button>`;
+  if(standalone&&!S.done['1.1']&&!S.hideRestore)h+=`<div class="card"><h3>Had progress in Safari?</h3><p>The Home Screen app keeps its own save. Copy a code in Safari (Me tab), then restore it here.</p><button class="btn sm" id="rsh">Restore</button> <button class="btn sm ghost" id="rsx">No thanks</button></div>`;
   h+=`<div class="card"><h3>Today's plan</h3><p>About 15 minutes, in this order: recall old stuff, learn something new, then play it for real.</p>
    ${prow('rev',dd.rev||!due,'🧠','Smart Review',dd.rev?'Done':due?`${due} due`:anyDone?'Nothing due. Tap for extra practice.':'Unlocks a day after your first lesson')}
    ${prow('les',dd.les,'🎸',curL?curL.t:'Replay any lesson',dd.les?'Done':'Next lesson')}
@@ -730,6 +753,7 @@ function renderLearn(){
   h+=UNITS.map((u,ui)=>`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="ubar"><small>UNIT ${ui+1}</small><h2>${u.title}</h2><p>${u.sub}</p></div><div class="nodes">${u.lessons.map((l,i)=>nodeHTML(l,i,st,cur)).join('')}</div></section>`).join('');
   h+=ALL.every(l=>st[l.id].done)?`<div class="card cen">${mascot('cheer',120)}<h3>Course complete! 🏆</h3><p>You finished all five units. Replay any lesson to keep your streak going.</p></div>`:`<div class="card cen"><p>More units coming soon. Replay any lesson to earn more XP.</p></div>`;
   $('#main').innerHTML=h;
+  const rh=$('#rsh');if(rh){rh.onclick=openRestore;$('#rsx').onclick=()=>{S.hideRestore=true;save();renderLearn()}}
   $$('.prow').forEach(b=>b.onclick=()=>{click();const a=b.dataset.a;
     if(a==='rev')startReview(!due);
     else if(a==='les'){const l=curL||ALL[0];startLesson(l)}
@@ -763,10 +787,16 @@ function renderMe(){
   <div class="card"><h3>Practice this week</h3>${weekBars()}</div>
   <div class="card"><h3>Your fretboard map</h3>${heatHTML()}</div>
   <div class="card"><div class="row"><span>Daily goal</span><div class="seg" id="goals">${[10,20,30,50].map(g=>`<button data-g="${g}" class="${S.goal===g?'on':''}">${g}</button>`).join('')}</div></div>
+  <div class="row"><span>Unlock all lessons</span><div class="seg" id="free"><button data-v="1" class="${S.free?'on':''}">On</button><button data-v="0" class="${S.free?'':'on'}">Off</button></div></div>
   <div class="row"><span>Sound effects</span><div class="seg" id="snd"><button data-v="1" class="${S.sound?'on':''}">On</button><button data-v="0" class="${S.sound?'':'on'}">Off</button></div></div>
   <div class="row"><span>Reset all progress</span><button class="btn sm red" id="reset">Reset</button></div></div>
+  <div class="card"><h3>Back up or move progress</h3><p>Safari and the Home Screen app keep separate saves. To move yours over, copy a code here and paste it into the other one.</p><div style="display:flex;gap:8px"><button class="btn sm" id="bkc">Copy my code</button><button class="btn sm ghost" id="rsc">Restore</button></div>${save.ok===false?'<p style="color:var(--red)">This browser is blocking saves. Open Thump from the Home Screen icon, not a private tab.</p>':''}</div>
   <div class="card"><h3>Unlimited tries</h3><p>Missed questions come back until you get them. No hearts, no lockouts.</p><button class="btn sm ghost" id="sci">How Thump teaches you</button></div>`;
   $('#sci').onclick=openScience;
+  $('#bkc').onclick=openBackup;$('#rsc').onclick=openRestore;
+  $$('#free button').forEach(b=>b.onclick=()=>{S.free=b.dataset.v==='1';save();renderMe()});
+  $('#bkc').onclick=openBackup;$('#rsc').onclick=openRestore;
+  $$('#free button').forEach(b=>b.onclick=()=>{S.free=b.dataset.v==='1';save();renderMe()});
   $$('#goals button').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();renderMe()});
   $$('#snd button').forEach(b=>b.onclick=()=>{S.sound=b.dataset.v==='1';save();renderMe()});
   $('#reset').onclick=()=>openSheet(`<h3>Reset everything?</h3><p>This erases your XP, streak and lesson progress on this device.</p><button class="btn big red" id="yes">Yes, reset</button><button class="lnk" id="no">Cancel</button>`,{},()=>{$('#no').onclick=closeSheet;$('#yes').onclick=()=>{S=defaults();save();closeSheet();go('learn');updateTop()}});
@@ -802,7 +832,9 @@ function answered(ok,msg,sub,skipped){
   if(R.done)return;R.done=true;const ex=R.ex;
   if(!skipped){if(!ex.retry){R.graded++;if(ok)R.firstOK++;if(ex.src){const r=R.res[ex.src]||(R.res[ex.src]={bad:0});if(!ok)r.bad++}}}
   if(ok){R.correct++;sfxOK()}
-  else{R.mistakes++;sfxBad();if(ex.k!=='match'){R.q.push(Object.assign({},ex,{retry:true}));sub=(sub||'')+'<br><small>This one comes back at the end.</small>'}}
+  else{R.mistakes++;sfxBad();if(ex.k!=='match'){const fl=(ex.fails||0)+1;
+    if(ex.k==='rhythm'&&fl>=3){sub=(sub||'')+'<br><small>Moving on. Rhythm comes back in Smart Review.</small>'}
+    else{R.q.push(Object.assign({},ex,{retry:true,fails:fl}));sub=(sub||'')+'<br><small>This one comes back at the end.</small>'}}}
   $('#lfoot').className=ok?'ok':'bad';$('#fbm').innerHTML=mascot(ok?'happy':'sad',52);
   $('#fbt').textContent=msg||(ok?pick(['Nice!','Great job!','Correct!','Nailed it!']):'Not quite');$('#fbs').innerHTML=sub||'';
   setBtn('Continue',true,ok?'green':'red');
@@ -896,9 +928,9 @@ function rRhythm(ex,b){
     tmr=setTimeout(()=>{$$('.slot',b).forEach(el=>el.classList.remove('now'));rec=false;if(record)evalTaps();else hint('Now your turn. Tap Start.')},(total+.35)*1000);
   };
   const evalTaps=()=>{
-    const tol=Math.min(.22,Math.max(.13,slotDur*.45));let used=new Set(),hits=0,need=0;
+    const fl=ex.fails||0,tol=Math.min(.3,Math.max(.13,slotDur*.45)*(1+.25*fl));let used=new Set(),hits=0,need=0;
     ex.bits.forEach((h,i)=>{if(!h)return;need++;const et=t0+i*slotDur;let bi=-1,bd=9;taps.forEach((t,k)=>{const d=Math.abs(t-.04-et);if(!used.has(k)&&d<tol&&d<bd){bd=d;bi=k}});if(bi>=0){used.add(bi);hits++}});
-    const extra=taps.length-used.size,ok=hits>=Math.ceil(need*.8)&&extra<=1;
+    const extra=taps.length-used.size,ok=hits>=Math.ceil(need*(fl>=1?.65:.8))&&extra<=1+fl;
     answered(ok,ok?pick(['Great timing!','In the pocket!','Locked in!']):'Off the beat',ok?`You hit ${hits} of ${need}.`:`You hit ${hits} of ${need}${extra>1?', plus some extra taps':''}. <b>Try again</b> after Continue.`);
   };
   const bind=()=>{
@@ -965,7 +997,9 @@ $('#chipR').onclick=()=>{click();startReview(false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTop()});
 setInterval(()=>{if($('#lesson').hidden)updateTop()},30000);
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+const bootTs=S.ts||0;
 go(['learn','songs','practice','me'].includes(S.tab)?S.tab:'learn');
+idbGet().then(j=>{idbReady=true;if(!j){save();return}try{const o=JSON.parse(j);if((o.ts||0)>bootTs&&$('#lesson').hidden){S=Object.assign(defaults(),o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}go(TAB)}}catch(e){}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 </script>
