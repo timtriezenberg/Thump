@@ -80,7 +80,7 @@ textarea{height:84px;font-size:12px;resize:none}
 #lbar{flex:1;height:16px;background:var(--line);border-radius:8px;overflow:hidden}
 #lbar i{display:block;height:100%;width:0;background:var(--green);border-radius:8px;transition:width .35s;position:relative}
 #lbar i::after{content:"";position:absolute;left:8px;right:8px;top:3px;height:4px;background:rgba(255,255,255,.35);border-radius:4px}
-#lh{font-weight:800;color:var(--red);font-size:17px}
+#lh{font-weight:800;color:var(--pri);font-size:22px;line-height:1}
 #lbody{flex:1;overflow-y:auto;padding:12px 18px 20px;-webkit-overflow-scrolling:touch}
 #lfoot{padding:12px 16px calc(var(--sab) + 14px);border-top:2px solid var(--line);transition:background .2s}
 #lfoot.ok{background:var(--green-bg);border-color:transparent}#lfoot.bad{background:var(--red-bg);border-color:transparent}
@@ -135,6 +135,12 @@ textarea{height:84px;font-size:12px;resize:none}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + 90px);transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:14px;z-index:99;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86%;text-align:center}#toast.on{opacity:1}
 .bounce{animation:mb 2.2s ease-in-out infinite}@keyframes mb{50%{transform:translateY(-6px)}}
 .mbody .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+
+.in{display:block;width:100%;padding:12px 14px;margin:8px 0;border:2px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
+.cps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.cps span{border:2px solid var(--line);border-radius:10px;padding:4px 10px;font-weight:800}
+.tool.sm{margin:8px 0;width:100%;padding:10px 14px}.tool.sm em{font-size:26px}
+.sci li{margin:0 0 12px;line-height:1.35;color:var(--ink)}.sci li small{display:block;color:var(--mute);margin-top:2px}.sci a{color:var(--blue);font-weight:700}
+.chip.h{cursor:pointer}
 </style>
 </head>
 <body>
@@ -142,17 +148,18 @@ textarea{height:84px;font-size:12px;resize:none}
   <header id="top">
     <div class="chip s">🔥<b id="cS">0</b></div>
     <div class="chip x">⚡<b id="cX">0</b></div>
-    <div class="chip h">❤️<b id="cH">5</b></div>
+    <div class="chip h" id="chipR" title="Reviews due">🧠<b id="cH">0</b></div>
   </header>
   <main id="main"></main>
   <nav id="nav">
     <button data-t="learn" class="on"><span>🎸</span>Learn</button>
+    <button data-t="songs"><span>🎵</span>Songs</button>
     <button data-t="practice"><span>🎯</span>Practice</button>
     <button data-t="me"><span>👤</span>Me</button>
   </nav>
 </div>
 <div id="lesson" hidden>
-  <div id="lhead"><button id="lx" aria-label="Quit">✕</button><div id="lbar"><i></i></div><div id="lh">❤️ 5</div></div>
+  <div id="lhead"><button id="lx" aria-label="Quit">✕</button><div id="lbar"><i></i></div><div id="lh" title="Unlimited tries">∞</div></div>
   <div id="lbody"></div>
   <div id="lfoot">
     <div id="lfb"><div id="fbm"></div><div><div id="fbt"></div><div id="fbs"></div></div></div>
@@ -182,17 +189,11 @@ const nearNotes=(n,k=3)=>{const i=NOTES.indexOf(n);return [1,-1,2,-2,3,-3,5,7].m
 
 /* ============ state ============ */
 const KEY='thump.v1';
-const defaults=()=>({xp:0,streak:0,last:'',hearts:5,heartAt:0,done:{},dayXp:{},sound:true,fl:'',goal:30,hideInstall:false});
+const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dayXp:{},sound:true,fl:'',goal:30,hideInstall:false});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const streakNow=()=>(S.last===ymd()||S.last===yest())?S.streak:0;
-const HEART_MS=15*60e3;
-function hearts(){
-  if(S.hearts<5&&S.heartAt){const n=Math.floor((Date.now()-S.heartAt)/HEART_MS);if(n>0){S.hearts=Math.min(5,S.hearts+n);S.heartAt=S.hearts>=5?0:S.heartAt+n*HEART_MS;save()}}
-  return S.hearts;
-}
-function loseHeart(){hearts();if(S.hearts>0){if(S.hearts===5)S.heartAt=Date.now();S.hearts--;save()}}
-function updateTop(){$('#cS').textContent=streakNow();$('#cX').textContent=S.xp;$('#cH').textContent=hearts()}
+function updateTop(){$('#cS').textContent=streakNow();$('#cX').textContent=S.xp;$('#cH').textContent=dueList().length}
 
 /* ============ audio ============ */
 let AC=null;
@@ -420,11 +421,154 @@ const UNITS=[
 ];
 const ALL=UNITS.flatMap(u=>u.lessons), byId=id=>ALL.find(l=>l.id===id);
 function makeEx(l){
+  if(l.sr)return [teach('Smart Review: a mix of questions from lessons that are due. Pulling answers from memory is what makes them stick. 🧠','think'),...l.q];
   if(l.review){const pool=l.review.flatMap(id=>byId(id).ex()).filter(e=>e.k!=='teach');
     return [teach('Review time! Let\'s see what stuck. 💪','cheer'),...shuffle(pool).slice(0,10)]}
   return l.ex();
 }
-const xpFor=l=>l.review?15:10;
+const xpFor=l=>l.sr?12:l.review?15:10;
+
+
+/* ============ spaced review ============ */
+const SR_DAYS=[1,2,4,8,16,32];
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+function srUpdate(id,bad){
+  const e=S.sr[id];
+  if(!e){S.sr[id]={b:0,d:addDays(1)};return}
+  if(e.d>ymd())return;                                   // practiced early: schedule unchanged
+  e.b=bad===0?Math.min(SR_DAYS.length-1,e.b+1):bad<=2?e.b:0;
+  e.d=addDays(SR_DAYS[e.b]);
+}
+const lessonById=id=>byId(id)||allSongLessons().find(l=>l.id===id);
+const doneLessons=()=>ALL.concat(allSongLessons()).filter(l=>S.done[l.id]);
+function dueList(){const t=ymd();return Object.keys(S.sr).filter(id=>S.done[id]&&S.sr[id].d<=t).sort((a,b)=>S.sr[a].d<S.sr[b].d?-1:1).map(lessonById).filter(Boolean)}
+const exercisesOf=l=>l.review?l.review.flatMap(id=>byId(id).ex()):l.ex();
+function startReview(force){
+  let list=dueList().slice(0,4);
+  if(!list.length){
+    if(!force){toast('Nothing due yet. Reviews appear a day after each lesson.');return}
+    list=shuffle(doneLessons()).slice(0,4);
+    if(!list.length){toast('Finish a lesson first');return}
+  }
+  const per=list.length>3?3:4;
+  const pool=list.flatMap(l=>shuffle(exercisesOf(l).filter(e=>e.k!=='teach'&&e.k!=='rhythm')).slice(0,per).map(e=>Object.assign(e,{src:l.id})));
+  startLesson({id:'sr',sr:true,t:'Smart Review',home:'learn',q:shuffle(pool).slice(0,12)});
+}
+
+/* ============ songs ============ */
+const KEYS=['C major','G major','D major','A major','E major','F major','A minor','E minor','B minor','F minor'];
+const FL={'A#':'Bb','D#':'Eb','G#':'Ab','C#':'Db','F#':'Gb'};
+const SHARP={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#',Cb:'B',Fb:'E','E#':'F','B#':'C'};
+const CH_RE=/^[A-G][#b]?(m|M|maj|min|dim|aug|sus|add|°|\+|\d|\(|\)|b|#|\/[A-G][#b]?)*$/;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clampB=n=>Math.max(40,Math.min(200,Math.round(n)));
+function chordRoot(c){const m=/^([A-G][#b]?)/.exec(c);return SHARP[m[1]]||m[1]}
+function parseProg(txt){const t=txt.split(/[\s,|\-–→>]+/).filter(Boolean);return t.length>=2&&t.length<=16&&t.every(c=>CH_RE.test(c))?t:null}
+function rootPos(n){const i=NOTES.indexOf(n),e=(i-4+12)%12;return e<=5?{si:3,f:e}:{si:2,f:(i-9+12)%12}}   // E string up to fret 5, else A string
+const SONGS=[
+ {id:'standbyme',t:'Stand By Me',a:'Ben E. King',key:'A major',prog:['A','F#m','D','E']},
+ {id:'letitbe',t:'Let It Be',a:'The Beatles',key:'C major',prog:['C','G','Am','F','C','G','F','C']},
+ {id:'sweethome',t:'Sweet Home Alabama',a:'Lynyrd Skynyrd',key:'G major',prog:['D','C','G']},
+ {id:'knockin',t:"Knockin' on Heaven's Door",a:'Bob Dylan',key:'G major',prog:['G','D','Am','G','D','C']},
+ {id:'hotelcal',t:'Hotel California',a:'Eagles',key:'B minor',prog:['Bm','F#','A','E','G','D','Em','F#']},
+ {id:'teenspirit',t:'Smells Like Teen Spirit',a:'Nirvana',key:'F minor',prog:['F','Bb','Ab','Db']},
+ {id:'dontstop',t:"Don't Stop Believin'",a:'Journey',key:'E major',prog:['E','B','C#m','A','E','B','G#m','A']},
+ {id:'withorwithout',t:'With or Without You',a:'U2',key:'D major',prog:['D','A','Bm','G']}
+];
+const allSongs=()=>SONGS.concat(S.songs||[]);
+const allSongLessons=()=>allSongs().flatMap(songLessons);
+function songLessons(s){
+  const flat=s.prog.some(c=>/^[A-G]b/.test(c)),dn=n=>flat?(FL[n]||n):n,roots=s.prog.map(chordRoot),uc=[...new Set(s.prog)];
+  const seq=()=>roots.map(r=>{const p=rootPos(r);return {si:p.si,f:p.f,l:dn(r)}});
+  const mx=Math.max(5,...seq().map(t=>t.f));
+  const hl=[...new Set(roots)].map(r=>{const p=rootPos(r);return [p.si,p.f,dn(r)]});
+  const rootQ=c=>{const r=chordRoot(c);return mc(`What is the root note of ${c}?`,dn(r),nearNotes(r).map(dn),`The root of ${c} is ${dn(r)}.`)};
+  const keyQ=()=>s.key?[mc(`What key is "${s.t}" in?`,s.key,shuffle(KEYS.filter(k=>k!==s.key)).slice(0,3),`${s.t} is in ${s.key}.`)]:[];
+  const n=Math.min(4,s.prog.length),id=k=>`s:${s.id}:${k}`,L=(k,t,i,d,ex)=>({id:id(k),t,i,d,ex,home:'songs',song:s.id});
+  const bpm=S.bpm[s.id]||90,b1=clampB(bpm*.6),b2=clampB(bpm*.8),b3=clampB(bpm);
+  return [
+   L(1,'Chords & key','🎼','What the song is built on.',()=>[
+     teach(`"${s.t}" is built on ${uc.length} chord${uc.length>1?'s':''}: ${uc.join(', ')}. As the bassist you mostly play each chord's root note.`,'happy'),
+     ...keyQ(),...uc.slice(0,3).map(rootQ),
+     order(`Put the first ${n} chords in song order`,s.prog.slice(0,n),`The progression starts ${s.prog.slice(0,n).join(' → ')}.`)]),
+   L(2,'Find the roots','🎯','Where each root lives on the neck.',()=>[
+     teach('Here is where each chord root sits on your bass. Next you will tap them in song order.','think',{fb:{max:mx,hl}}),
+     tapSeq('Tap the root of each chord, in song order',seq(),{labels:s.prog}),
+     tapSeq(`From memory: ${s.prog.join(' → ')}. Tap each root`,seq(),{hide:true})]),
+   L(3,'Lock the groove','🥁','Tempo ladder: slow, then faster.',()=>[
+     teach(`Tempo ladder: ${b1} BPM, then ${b2}, then ${b3}. Get it clean slow first, then speed up. Change your target tempo on the song page.`,'cheer'),
+     rhy(`Steady quarter notes · ${b1} BPM`,[1,0,1,0,1,0,1,0],b1),
+     rhy(`Same, a little faster · ${b2} BPM`,[1,0,1,0,1,0,1,0],b2),
+     rhy(`Steady eighth notes · ${b2} BPM`,[1,1,1,1,1,1,1,1],b2),
+     rhy(`Target tempo · ${b3} BPM`,[1,0,1,1,1,0,1,1],b3)]),
+   L(4,'From memory','🧠','No hints. Pull it from memory.',()=>[
+     order(`Recall the chord order of "${s.t}"`,s.prog.slice(0,Math.min(6,s.prog.length))),
+     ...uc.slice(0,3).map(rootQ),
+     tapSeq('Tap every root from memory, in order',seq(),{hide:true}),...keyQ()])
+  ];
+}
+function songProg(s){return songLessons(s).filter(l=>S.done[l.id]).length}
+function renderSongs(){
+  $('#main').innerHTML=`<h1 class="hd">Songs</h1>
+  <div class="card"><p>Learn the chords, root notes and groove of songs you love. Pick one, or add your own.</p><button class="btn sm ghost" id="sci">How Thump teaches you</button></div>
+  ${allSongs().map(s=>`<button class="tool" data-s="${s.id}"><em>🎵</em><div><b>${esc(s.t)}</b><small>${esc(s.a||'')}${s.a?' · ':''}${esc(s.key||s.prog.slice(0,4).join(' '))} · ${songProg(s)}/4</small></div></button>`).join('')}
+  <button class="tool" id="addSong"><em>➕</em><div><b>Add your own song</b><small>Type its chords, Thump builds the lessons</small></div></button>
+  <div class="card"><p>Thump teaches chord roots and groove, not note-for-note bass lines. For the exact bass part, use the "Find bass tab" link on a song's page.</p></div>`;
+  $('#sci').onclick=openScience;$('#addSong').onclick=()=>{click();openAddSong()};
+  $$('.tool[data-s]').forEach(b=>b.onclick=()=>{click();openSong(b.dataset.s)});
+}
+function openSong(id){
+  const s=allSongs().find(x=>x.id===id);if(!s)return;
+  const ls=songLessons(s),custom=!SONGS.some(x=>x.id===id),q=encodeURIComponent(`${s.t} ${s.a||''} bass tab`);
+  openSheet(`<h3>${esc(s.t)}</h3><p style="margin:0 0 6px">${esc(s.a||'')}${s.a&&s.key?' · ':''}${esc(s.key||'')}</p>
+   <div class="cps">${s.prog.map(c=>`<span>${esc(c)}</span>`).join('')}</div>
+   <div class="row"><span>Target tempo<br><small style="color:var(--mute);font-weight:600">Tap along with the song to find it</small></span><div class="seg"><button id="bm">−</button><button id="bv" style="min-width:52px">${S.bpm[id]||90}</button><button id="bp">+</button><button id="bt">Tap</button></div></div>
+   ${ls.map(l=>`<button class="tool sm" data-l="${l.id}"><em>${l.i}</em><div><b>${l.t}</b><small>${l.d} ${S.done[l.id]?'⭐'.repeat(S.done[l.id]):''}</small></div></button>`).join('')}
+   <a class="lnk" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Find bass tab ↗</a>
+   ${custom?'<button class="lnk" id="delS" style="color:var(--red)">Delete song</button>':''}`,{},()=>{
+    const set=v=>{S.bpm[id]=clampB(v);save();$('#bv').textContent=S.bpm[id]};
+    $('#bm').onclick=()=>set((S.bpm[id]||90)-5);$('#bp').onclick=()=>set((S.bpm[id]||90)+5);
+    let taps=[];$('#bt').onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);blip(520,.04,0,.15);
+      if(taps.length>=4){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);set(60000/d)}else toast(`Keep tapping… ${taps.length}/4`)};
+    $$('.tool[data-l]').forEach(b=>b.onclick=()=>{click();const l=ls.find(x=>x.id===b.dataset.l);closeSheet();startLesson(l)});
+    const d=$('#delS');if(d)d.onclick=()=>{S.songs=S.songs.filter(x=>x.id!==id);save();closeSheet();renderSongs()};
+  });
+}
+function openAddSong(){
+  openSheet(`<h3>Add a song</h3>
+   <input class="in" id="nt" placeholder="Song title" autocomplete="off">
+   <input class="in" id="na" placeholder="Artist (optional)" autocomplete="off">
+   <select class="in" id="nk"><option value="">Key (optional)</option>${KEYS.map(k=>`<option>${k}</option>`).join('')}</select>
+   <input class="in" id="nc" placeholder="Chords in order, e.g. A F#m D E" autocomplete="off" autocorrect="off" autocapitalize="characters">
+   <p style="font-size:13px;margin:2px 0 6px">Use the verse or main loop, 2 to 16 chords. Not sure of them? Search first.</p>
+   <button class="lnk" id="nsrch">Search the chords ↗</button>
+   <button class="btn big" id="nsave">Create lessons</button>`,{},()=>{
+    $('#nsrch').onclick=()=>{const t=($('#nt').value+' '+$('#na').value).trim();window.open('https://www.google.com/search?q='+encodeURIComponent((t||'song')+' chords'),'_blank','noopener')};
+    $('#nsave').onclick=()=>{
+      const t=$('#nt').value.trim(),pr=parseProg($('#nc').value.trim());
+      if(!t){toast('Add a title');return}
+      if(!pr){toast('Chords look off. Example: A F#m D E');return}
+      const sg={id:'c'+Date.now().toString(36),t,a:$('#na').value.trim(),key:$('#nk').value,prog:pr};
+      S.songs.push(sg);save();closeSheet();renderSongs();openSong(sg.id);
+    };
+  });
+}
+
+/* ============ science sheet ============ */
+const SRC=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+function openScience(){
+  openSheet(`<h3>How Thump teaches you</h3><p>Built on what research says about learning a skill. Evidence for music specifically is mixed in places, so treat this as a good bet, not a guarantee.</p>
+  <ol class="sci" style="padding-left:20px;margin:0 0 8px">
+   <li><b>Spaced reviews.</b> Spread practice beats cramming. Smart Review brings each lesson back after 1, 2, 4, 8, 16 and 32 days, and resets it if you struggle. <small>${SRC('https://pmc.ncbi.nlm.nih.gov/articles/PMC8665960/','Spacing in song learning')} · ${SRC('https://pmc.ncbi.nlm.nih.gov/articles/PMC5553926/','Spacing in music')}</small></li>
+   <li><b>Test yourself.</b> Recalling an answer teaches more than re-reading it. Every question asks first, and the "From memory" lessons take the hints away. <small>Roediger and Karpicke on retrieval practice.</small></li>
+   <li><b>Mix it up.</b> Repeating one thing feels smooth but sticks less. In a study of clarinetists, mixed practice held up better later. Smart Review interleaves questions from different lessons. <small>${SRC('https://pmc.ncbi.nlm.nih.gov/articles/PMC4989027/','Carter and Grahn, 2016')}</small></li>
+   <li><b>Slow, then faster.</b> The tempo ladder starts at 60% of your target, then 80%, then 100%. Get it clean, then speed up.</li>
+   <li><b>Short and focused.</b> Quality of practice (full attention, fixing weak spots) matters more than hours. Later research found practice explains less of the skill gap than first claimed, but it still matters. <small>Ericsson et al., 1993; Macnamara and Maitra, 2019.</small></li>
+   <li><b>Sleep on it.</b> Motor sequences improved after a night of sleep in lab studies, so reviews land the day after you learn. <small>${SRC('https://pmc.ncbi.nlm.nih.gov/articles/PMC129381/','Walker et al.')}</small></li>
+   <li><b>Unlimited tries.</b> Mistakes are information. Missed questions come back until you get them. No hearts, no lockouts.</li>
+  </ol><p><b>Honest limit:</b> Thump can't hear your bass. Tap the notes here, then play the same thing on your real bass. That part is where the skill actually forms.</p>
+  <button class="btn big" id="scx">Got it</button>`,{},()=>{$('#scx').onclick=closeSheet});
+}
 
 /* ============ learn / practice / fretlab / me views ============ */
 let TAB='learn';
@@ -447,9 +591,12 @@ function renderLearn(){
   let h='';
   if(!standalone&&!S.hideInstall)h+=`<div class="card ban"><div>${mascot('wink',64)}</div><div><h3>Add me to your Home Screen</h3><p>In Safari tap Share ⬆️, then <b>Add to Home Screen</b>.</p><button class="btn sm ghost" id="hideInst">Got it</button></div></div>`;
   h+=`<div class="card"><h3>Daily goal · ${Math.min(today,S.goal)}/${S.goal} XP</h3><div class="bar"><i style="width:${Math.min(100,today/S.goal*100)}%"></i></div></div>`;
+  const due=dueList().length,anyDone=doneLessons().length;
+  h+=`<div class="card"><div class="row" style="border:0;padding:0"><div><h3>🧠 Smart Review</h3><p>${due?`${due} lesson${due>1?'s':''} due. A few minutes locks them in.`:anyDone?'Nothing due. Reviews unlock a day after each lesson.':'Finish a lesson and Thump schedules reviews.'}</p></div>${due?'<button class="btn sm" id="srGo">Review</button>':anyDone?'<button class="btn sm ghost" id="srGo">Extra</button>':''}</div></div>`;
   h+=UNITS.map((u,ui)=>`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="ubar"><small>UNIT ${ui+1}</small><h2>${u.title}</h2><p>${u.sub}</p></div><div class="nodes">${u.lessons.map((l,i)=>nodeHTML(l,i,st,cur)).join('')}</div></section>`).join('');
   h+=ALL.every(l=>st[l.id].done)?`<div class="card cen">${mascot('cheer',120)}<h3>Course complete! 🏆</h3><p>You finished all five units. Replay any lesson to keep your streak going.</p></div>`:`<div class="card cen"><p>More units coming soon. Replay any lesson to earn more XP.</p></div>`;
   $('#main').innerHTML=h;
+  const sg=$('#srGo');if(sg)sg.onclick=()=>{click();startReview(!due)};
   const hi=$('#hideInst');if(hi)hi.onclick=()=>{S.hideInstall=true;save();renderLearn()};
   $$('.node').forEach(n=>n.onclick=()=>{const l=byId(n.dataset.id),s=st[l.id];click();
     if(!s.open&&!s.done){toast('Finish the lesson before this one to unlock it');return}
@@ -467,16 +614,17 @@ function renderPractice(){
 function renderMe(){
   const done=ALL.filter(l=>S.done[l.id]).length;
   $('#main').innerHTML=`<div class="cen" style="padding-top:14px">${mascot('happy',130)}<h1 style="margin:0">Bassist</h1><p style="color:var(--mute);margin:2px 0">Learn bass one lesson at a time</p></div>
-  <div class="stat"><div><b>🔥 ${streakNow()}</b><small>Day streak</small></div><div><b>⚡ ${S.xp}</b><small>Total XP</small></div><div><b>✅ ${done}/${ALL.length}</b><small>Lessons</small></div><div><b>❤️ ${hearts()}</b><small>Hearts</small></div></div>
+  <div class="stat"><div><b>🔥 ${streakNow()}</b><small>Day streak</small></div><div><b>⚡ ${S.xp}</b><small>Total XP</small></div><div><b>✅ ${done}/${ALL.length}</b><small>Lessons</small></div><div><b>🧠 ${dueList().length}</b><small>Reviews due</small></div></div>
   <div class="card"><div class="row"><span>Daily goal</span><div class="seg" id="goals">${[10,20,30,50].map(g=>`<button data-g="${g}" class="${S.goal===g?'on':''}">${g}</button>`).join('')}</div></div>
   <div class="row"><span>Sound effects</span><div class="seg" id="snd"><button data-v="1" class="${S.sound?'on':''}">On</button><button data-v="0" class="${S.sound?'':'on'}">Off</button></div></div>
   <div class="row"><span>Reset all progress</span><button class="btn sm red" id="reset">Reset</button></div></div>
-  <div class="card"><h3>Heart refills</h3><p>You earn 1 heart back every 15 minutes, or spend 50 XP to refill all five.</p></div>`;
+  <div class="card"><h3>Unlimited tries</h3><p>Missed questions come back until you get them. No hearts, no lockouts.</p><button class="btn sm ghost" id="sci">How Thump teaches you</button></div>`;
+  $('#sci').onclick=openScience;
   $$('#goals button').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();renderMe()});
   $$('#snd button').forEach(b=>b.onclick=()=>{S.sound=b.dataset.v==='1';save();renderMe()});
   $('#reset').onclick=()=>openSheet(`<h3>Reset everything?</h3><p>This erases your XP, streak and lesson progress on this device.</p><button class="btn big red" id="yes">Yes, reset</button><button class="lnk" id="no">Cancel</button>`,{},()=>{$('#no').onclick=closeSheet;$('#yes').onclick=()=>{S=defaults();save();closeSheet();go('learn');updateTop()}});
 }
-function go(t){TAB=t;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#main').scrollTop=0;({learn:renderLearn,practice:renderPractice,me:renderMe})[t]();updateTop()}
+function go(t){TAB=t;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#main').scrollTop=0;({learn:renderLearn,songs:renderSongs,practice:renderPractice,me:renderMe})[t]();updateTop()}
 
 /* ============ sheet / toast / confetti ============ */
 let sheetClose=null;
@@ -492,10 +640,8 @@ function confetti(){
 /* ============ lesson engine ============ */
 let R=null;
 function startLesson(l){
-  hearts();
-  if(S.hearts<=0){outOfHearts(l);return}
-  const q=makeEx(l);R={l,q,i:0,correct:0,mistakes:0,graded:0,firstOK:0,t0:Date.now(),done:false,cleanup:null};
-  $('#lesson').hidden=false;$('#lh').textContent='❤️ '+S.hearts;showEx();
+  const q=makeEx(l);R={l,q,i:0,correct:0,mistakes:0,graded:0,firstOK:0,res:{},t0:Date.now(),done:false,cleanup:null};
+  $('#lesson').hidden=false;showEx();
 }
 function setBtn(txt,en,cls=''){const b=$('#lbtn');b.textContent=txt;b.disabled=!en;b.className='btn big '+cls}
 function showEx(){
@@ -507,16 +653,14 @@ function showEx(){
 }
 function answered(ok,msg,sub,skipped){
   if(R.done)return;R.done=true;const ex=R.ex;
-  if(!skipped){if(!ex.retry){R.graded++;if(ok)R.firstOK++}}
+  if(!skipped){if(!ex.retry){R.graded++;if(ok)R.firstOK++;if(ex.src){const r=R.res[ex.src]||(R.res[ex.src]={bad:0});if(!ok)r.bad++}}}
   if(ok){R.correct++;sfxOK()}
-  else{R.mistakes++;sfxBad();if(ex.k!=='match'){loseHeart();$('#lh').textContent='❤️ '+S.hearts;if(!ex.retry)R.q.push(Object.assign({},ex,{retry:true}))}}
+  else{R.mistakes++;sfxBad();if(ex.k!=='match'){R.q.push(Object.assign({},ex,{retry:true}));sub=(sub||'')+'<br><small>This one comes back at the end.</small>'}}
   $('#lfoot').className=ok?'ok':'bad';$('#fbm').innerHTML=mascot(ok?'happy':'sad',52);
   $('#fbt').textContent=msg||(ok?pick(['Nice!','Great job!','Correct!','Nailed it!']):'Not quite');$('#fbs').innerHTML=sub||'';
   setBtn('Continue',true,ok?'green':'red');
 }
 function nextEx(){
-  const wasBad=$('#lfoot').classList.contains('bad');
-  if(wasBad&&S.hearts<=0){leaveLesson();outOfHearts(R&&R.l);return}
   R.i++;if(R.i>=R.q.length)finishLesson();else showEx();
 }
 $('#lbtn').onclick=()=>{
@@ -622,7 +766,9 @@ function rRhythm(ex,b){
 function finishLesson(){
   if(R.cleanup)R.cleanup();
   const l=R.l,perfect=R.mistakes===0,stars=perfect?3:R.mistakes<=2?2:1,gain=xpFor(l)+(perfect?5:0),acc=R.graded?Math.round(R.firstOK/R.graded*100):100;
-  const wasDone=!!S.done[l.id];S.done[l.id]=Math.max(S.done[l.id]||0,stars);
+  const wasDone=!!S.done[l.id],firstSR=!l.sr&&!S.sr[l.id];
+  if(l.sr)Object.keys(R.res).forEach(id=>srUpdate(id,R.res[id].bad));
+  else{S.done[l.id]=Math.max(S.done[l.id]||0,stars);srUpdate(l.id,R.mistakes)}
   const before=S.dayXp[ymd()]||0;S.xp+=gain;S.dayXp[ymd()]=before+gain;
   let streakMsg='';if(S.last!==ymd()){S.streak=S.last===yest()?S.streak+1:1;S.last=ymd();streakMsg=`🔥 ${S.streak} day streak!`}
   const goalHit=before<S.goal&&before+gain>=S.goal;save();
@@ -630,17 +776,10 @@ function finishLesson(){
   $('#lbar i').style.width='100%';
   const lesson=$('#lesson');lesson.hidden=true;updateTop();
   sfxWin();confetti();
-  const nxt=ALL[ALL.indexOf(l)+1];
-  openSheet(`<div class="cen">${mascot('cheer',150)}<h3 style="font-size:26px;color:var(--gold)">${wasDone?'Lesson practiced!':'Lesson complete!'}</h3><div style="font-size:34px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>${streakMsg?`<p style="color:var(--orange);font-weight:800;margin:4px 0">${streakMsg}</p>`:''}${goalHit?'<p style="color:var(--green-d);font-weight:800;margin:4px 0">🎯 Daily goal reached!</p>':''}</div>
+  openSheet(`<div class="cen">${mascot('cheer',150)}<h3 style="font-size:26px;color:var(--gold)">${l.sr?'Review complete!':wasDone?'Lesson practiced!':'Lesson complete!'}</h3><div style="font-size:34px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>${streakMsg?`<p style="color:var(--orange);font-weight:800;margin:4px 0">${streakMsg}</p>`:''}${goalHit?'<p style="color:var(--green-d);font-weight:800;margin:4px 0">🎯 Daily goal reached!</p>':''}${firstSR?'<p style="margin:6px 0 10px">💤 First review is tomorrow. Sleep helps new skills stick.</p>':''}</div>
    <div class="summ"><div style="border-color:var(--gold)"><small style="background:var(--gold)">Total XP</small><b style="color:var(--gold)">⚡ ${gain}</b></div><div style="border-color:var(--green)"><small style="background:var(--green)">Accuracy</small><b style="color:var(--green-d)">🎯 ${acc}%</b></div><div style="border-color:var(--blue)"><small style="background:var(--blue)">Time</small><b style="color:var(--blue)">⏱ ${tm}</b></div></div>
-   <button class="btn big" id="cont">Continue</button>`,{sticky:true,onclose:()=>{go('learn');setTimeout(()=>{const c=$('.node.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},80)}},()=>{$('#cont').onclick=closeSheet});
+   <button class="btn big" id="cont">Continue</button>`,{sticky:true,onclose:()=>{go(l.home||'learn');if(!l.home||l.home==='learn')setTimeout(()=>{const c=$('.node.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},80)}},()=>{$('#cont').onclick=closeSheet});
 }
-function outOfHearts(l){
-  hearts();const next=S.heartAt?Math.max(1,Math.ceil((S.heartAt+HEART_MS-Date.now())/60000)):15;
-  openSheet(`<div class="cen">${mascot('sad',130)}<h3>You're out of hearts</h3><p>Next heart in about ${next} min.</p></div><button class="btn big green" id="refill" ${S.xp<50?'disabled':''}>Refill hearts · 50 XP</button><button class="lnk" id="wait">Come back later</button>`,{},()=>{
-    $('#refill').onclick=()=>{S.xp-=50;S.hearts=5;S.heartAt=0;save();updateTop();closeSheet();toast('Hearts refilled ❤️')};$('#wait').onclick=closeSheet});
-}
-
 /* ============ tools ============ */
 function openTool(name){
   const stopAll=()=>{if(openTool.t)clearInterval(openTool.t);openTool.t=null;if(openTool.m)clearInterval(openTool.m);openTool.m=null};
@@ -674,6 +813,7 @@ function openTool(name){
 
 /* ============ boot ============ */
 $$('#nav button').forEach(b=>b.onclick=()=>{click();go(b.dataset.t)});
+$('#chipR').onclick=()=>{click();startReview(false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTop()});
 setInterval(()=>{if($('#lesson').hidden)updateTop()},30000);
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
