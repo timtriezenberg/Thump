@@ -203,7 +203,7 @@ const nearNotes=(n,k=3)=>{const i=NOTES.indexOf(n);return [1,-1,2,-2,3,-3,5,7].m
 
 /* ============ state ============ */
 const KEY='thump.v1';
-const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0});
+const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0,launches:0,first:0,bk:0});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('thump',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let idbReady=false;
@@ -695,12 +695,14 @@ function openPlayAlong(sid){
 /* ============ backup / restore ============ */
 function openBackup(){
   const code=packCode();
-  openSheet(`<h3>Your progress code</h3><p>Copy this, open Thump on the other device or app, go to Me, tap Restore, and paste it.</p><textarea class="in" id="bk" readonly>${code}</textarea><button class="btn big" id="bkcopy">Copy</button>`,{},()=>{
+  openSheet(`<h3>Your progress code</h3><p>Copy this, open Thump on the other device or app, go to Me, tap Restore, and paste it.</p><textarea class="in" id="bk" readonly>${code}</textarea><button class="btn big" id="bkcopy">Copy</button><button class="lnk" id="bkfile">Save as a file (Files, iCloud, AirDrop)</button>`,{},()=>{
+    $('#bkfile').onclick=async()=>{try{const f=new File([code],'thump-backup.txt',{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Thump backup'});S.bk=Date.now();save()}else toast('Sharing files is not supported here. Use Copy.')}catch(e){}};
     const ta=$('#bk');ta.onfocus=()=>ta.select();
-    $('#bkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Copied')}catch(e){ta.focus();ta.select();ta.setSelectionRange(0,code.length);toast('Selected. Tap Copy in the popup.')}}});
+    $('#bkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);S.bk=Date.now();save();toast('Copied')}catch(e){ta.focus();ta.select();ta.setSelectionRange(0,code.length);toast('Selected. Tap Copy in the popup.')}}});
 }
 function openRestore(){
-  openSheet(`<h3>Restore progress</h3><p>Paste your code. This replaces what is saved here.</p><textarea class="in" id="rc" placeholder="THUMP1:..."></textarea><button class="btn big" id="rgo">Restore</button>`,{},()=>{
+  openSheet(`<h3>Restore progress</h3><p>Paste your code. This replaces what is saved here.</p><textarea class="in" id="rc" placeholder="THUMP1:..."></textarea><button class="btn big" id="rgo">Restore</button><label class="lnk" style="display:block;text-align:center">Or choose a backup file<input type="file" id="rf" accept=".txt,text/plain" hidden></label>`,{},()=>{
+    $('#rf').onchange=async e=>{const f=e.target.files[0];if(f){$('#rc').value=(await f.text()).trim();$('#rgo').click()}};
     $('#rgo').onclick=()=>{const o=unpackCode($('#rc').value);if(!o){toast('That code does not look right');return}
       S=Object.assign(defaults(),o);save();closeSheet();go('learn');toast('Progress restored ✅')}});
 }
@@ -745,6 +747,7 @@ function renderLearn(){
   const due=dueList().length,anyDone=doneLessons().length,dd=didNow(),curL=cur?byId(cur):null;
   const prow=(a,ok,ic,t,sm)=>`<button class="prow ${ok?'dn':''}" data-a="${a}"><span class="pk">${ok?'✅':ic}</span><div><b>${t}</b><small>${sm}</small></div><i>›</i></button>`;
   if(standalone&&!S.done['1.1']&&!S.hideRestore)h+=`<div class="card"><h3>Had progress in Safari?</h3><p>The Home Screen app keeps its own save. Copy a code in Safari (Me tab), then restore it here.</p><button class="btn sm" id="rsh">Restore</button> <button class="btn sm ghost" id="rsx">No thanks</button></div>`;
+  if(S.xp>=40&&Date.now()-(S.bk||0)>7*864e5)h+=`<div class="card"><h3>Back up your progress</h3><p>One tap saves a copy you can restore anytime.</p><button class="btn sm" id="bkn">Back up</button></div>`;
   h+=`<div class="card"><h3>Today's plan</h3><p>About 15 minutes, in this order: recall old stuff, learn something new, then play it for real.</p>
    ${prow('rev',dd.rev||!due,'🧠','Smart Review',dd.rev?'Done':due?`${due} due`:anyDone?'Nothing due. Tap for extra practice.':'Unlocks a day after your first lesson')}
    ${prow('les',dd.les,'🎸',curL?curL.t:'Replay any lesson',dd.les?'Done':'Next lesson')}
@@ -753,6 +756,7 @@ function renderLearn(){
   h+=UNITS.map((u,ui)=>`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="ubar"><small>UNIT ${ui+1}</small><h2>${u.title}</h2><p>${u.sub}</p></div><div class="nodes">${u.lessons.map((l,i)=>nodeHTML(l,i,st,cur)).join('')}</div></section>`).join('');
   h+=ALL.every(l=>st[l.id].done)?`<div class="card cen">${mascot('cheer',120)}<h3>Course complete! 🏆</h3><p>You finished all five units. Replay any lesson to keep your streak going.</p></div>`:`<div class="card cen"><p>More units coming soon. Replay any lesson to earn more XP.</p></div>`;
   $('#main').innerHTML=h;
+  const bn=$('#bkn');if(bn)bn.onclick=openBackup;
   const rh=$('#rsh');if(rh){rh.onclick=openRestore;$('#rsx').onclick=()=>{S.hideRestore=true;save();renderLearn()}}
   $$('.prow').forEach(b=>b.onclick=()=>{click();const a=b.dataset.a;
     if(a==='rev')startReview(!due);
@@ -775,6 +779,16 @@ function renderPractice(){
   $('#drillBtn').onclick=()=>{click();openDrill()};
   $$('.tool[data-tool]').forEach(b=>b.onclick=()=>{click();openTool(b.dataset.tool)});
 }
+function saveStatus(){
+  const mode=(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Home Screen app':'browser tab';
+  const host=location.host||'this file',inClaude=/claude(usercontent)?\.(ai|com)/.test(host);
+  const since=S.first?new Date(S.first).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'today';
+  const ago=S.bk?Math.max(0,Math.round((Date.now()-S.bk)/864e5))+' day(s) ago':'never';
+  return `<p style="margin:0 0 6px">${save.ok===false?'<b style="color:var(--red)">Saving is blocked here.</b>':'<b style="color:var(--green-d)">Saving works.</b>'} Opened ${S.launches||1} time${(S.launches||1)>1?'s':''} since ${since}.</p>
+   <p style="margin:0;font-size:13px">Running as: ${mode}<br>Address: ${esc(host+location.pathname)}<br>Last file or code backup: ${ago}</p>
+   ${inClaude?'<p style="color:var(--red);font-size:13px">This copy runs inside Claude, where saves are not reliable. Use your GitHub Pages address instead.</p>':''}
+   <p style="font-size:13px;margin:8px 0 0">If the open count keeps going back to 1, this device is wiping the save. Use the backup below after each practice week.</p>`;
+}
 function weekBars(){
   const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([ymd(d),['S','M','T','W','T','F','S'][d.getDay()]])}
   const v=days.map(([k])=>Math.round(S.min[k]||0)),mx=Math.max(10,...v),tot=v.reduce((a,b)=>a+b,0);
@@ -790,6 +804,7 @@ function renderMe(){
   <div class="row"><span>Unlock all lessons</span><div class="seg" id="free"><button data-v="1" class="${S.free?'on':''}">On</button><button data-v="0" class="${S.free?'':'on'}">Off</button></div></div>
   <div class="row"><span>Sound effects</span><div class="seg" id="snd"><button data-v="1" class="${S.sound?'on':''}">On</button><button data-v="0" class="${S.sound?'':'on'}">Off</button></div></div>
   <div class="row"><span>Reset all progress</span><button class="btn sm red" id="reset">Reset</button></div></div>
+  <div class="card"><h3>Save status</h3>${saveStatus()}</div>
   <div class="card"><h3>Back up or move progress</h3><p>Safari and the Home Screen app keep separate saves. To move yours over, copy a code here and paste it into the other one.</p><div style="display:flex;gap:8px"><button class="btn sm" id="bkc">Copy my code</button><button class="btn sm ghost" id="rsc">Restore</button></div>${save.ok===false?'<p style="color:var(--red)">This browser is blocking saves. Open Thump from the Home Screen icon, not a private tab.</p>':''}</div>
   <div class="card"><h3>Unlimited tries</h3><p>Missed questions come back until you get them. No hearts, no lockouts.</p><button class="btn sm ghost" id="sci">How Thump teaches you</button></div>`;
   $('#sci').onclick=openScience;
@@ -998,6 +1013,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTop(
 setInterval(()=>{if($('#lesson').hidden)updateTop()},30000);
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 const bootTs=S.ts||0;
+S.launches=(S.launches||0)+1;S.first=S.first||Date.now();save();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
 go(['learn','songs','practice','me'].includes(S.tab)?S.tab:'learn');
 idbGet().then(j=>{idbReady=true;if(!j){save();return}try{const o=JSON.parse(j);if((o.ts||0)>bootTs&&$('#lesson').hidden){S=Object.assign(defaults(),o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}go(TAB)}}catch(e){}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
