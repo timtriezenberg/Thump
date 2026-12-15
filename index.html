@@ -967,13 +967,16 @@ function finishLesson(){
   const before=S.dayXp[ymd()]||0;S.xp+=gain;S.dayXp[ymd()]=before+gain;
   let streakMsg='';if(S.last!==ymd()){S.streak=S.last===yest()?S.streak+1:1;S.last=ymd();streakMsg=`🔥 ${S.streak} day streak!`}
   const goalHit=before<S.goal&&before+gain>=S.goal;save();
+  let nx=null;
+  if(!l.sr){if(l.song){const sg=allSongs().find(x=>x.id===l.song);if(sg){const ls=songLessons(sg),k=ls.findIndex(x=>x.id===l.id);nx=ls[k+1]||null}}
+    else{const st=lessonStates();nx=ALL.find(x=>st[x.id].open&&!st[x.id].done)||null}}
   const secs=Math.round((Date.now()-R.t0)/1000),tm=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   $('#lbar i').style.width='100%';
   const lesson=$('#lesson');lesson.hidden=true;updateTop();
   sfxWin();confetti();
   openSheet(`<div class="cen">${mascot('cheer',150)}<h3 style="font-size:26px;color:var(--gold)">${l.sr?'Review complete!':wasDone?'Lesson practiced!':'Lesson complete!'}</h3><div style="font-size:34px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>${streakMsg?`<p style="color:var(--orange);font-weight:800;margin:4px 0">${streakMsg}</p>`:''}${goalHit?'<p style="color:var(--green-d);font-weight:800;margin:4px 0">🎯 Daily goal reached!</p>':''}${firstSR?'<p style="margin:6px 0 10px">💤 First review is tomorrow. Sleep helps new skills stick.</p>':''}</div>
    <div class="summ"><div style="border-color:var(--gold)"><small style="background:var(--gold)">Total XP</small><b style="color:var(--gold)">⚡ ${gain}</b></div><div style="border-color:var(--green)"><small style="background:var(--green)">Accuracy</small><b style="color:var(--green-d)">🎯 ${acc}%</b></div><div style="border-color:var(--blue)"><small style="background:var(--blue)">Time</small><b style="color:var(--blue)">⏱ ${tm}</b></div></div>
-   <button class="btn big" id="cont">Continue</button>`,{sticky:true,onclose:()=>{go(l.home||'learn');if(!l.home||l.home==='learn')setTimeout(()=>{const c=$('.node.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},80)}},()=>{$('#cont').onclick=closeSheet});
+   ${nx?`<button class="btn big" id="nxt">Next lesson: ${esc(nx.t)} →</button><div style="height:10px"></div><button class="btn big ghost" id="cont">Back to the map</button>`:`<button class="btn big" id="cont">Continue</button>`}`,{sticky:true,onclose:()=>{go(l.home||'learn');if(!l.home||l.home==='learn')setTimeout(()=>{const c=$('.node.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},80)}},()=>{$('#cont').onclick=closeSheet;const nb=$('#nxt');if(nb)nb.onclick=()=>{sheetClose=null;closeSheet();go(l.home||'learn');startLesson(nx)}});
 }
 /* ============ tools ============ */
 function openTool(name){
