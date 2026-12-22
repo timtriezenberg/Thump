@@ -198,12 +198,18 @@ const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const STRN=['G','D','A','E'], STRM=[43,38,33,28];           // top→bottom as drawn
 const noteAt=(si,f)=>NOTES[(STRM[si]+f)%12], midiAt=(si,f)=>STRM[si]+f;
 const hz=m=>440*Math.pow(2,(m-69)/12);
+const FL={'A#':'Bb','D#':'Eb','G#':'Ab','C#':'Db','F#':'Gb'};
+const isAcc=(si,f)=>noteAt(si,f).length>1, at=f=>f===0?'open string':'fret '+f;
+/* plain-language reason a fret has the name it has */
+function whyNote(si,f){const n=noteAt(si,f),s=STRN[si]+' string, '+at(f);
+  if(n.length<2)return `${s} is ${n}, a plain letter.`;
+  return `${s} is <b>${n}</b>: one fret above ${noteAt(si,f-1)} (${at(f-1)}). It is also <b>${FL[n]}</b>: one fret below ${noteAt(si,f+1)} (${at(f+1)}).`}
 const nameOf=m=>NOTES[((m%12)+12)%12];
 const nearNotes=(n,k=3)=>{const i=NOTES.indexOf(n);return [1,-1,2,-2,3,-3,5,7].map(d=>NOTES[(i+d+12)%12]).slice(0,k)};
 
 /* ============ state ============ */
 const KEY='thump.v1';
-const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0,launches:0,first:0,bk:0});
+const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,drAcc:false,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0,launches:0,first:0,bk:0});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('thump',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let idbReady=false;
@@ -293,10 +299,12 @@ function tabSVG(seq,hi){
 /* ============ exercise builders ============ */
 const teach=(text,mood,x)=>Object.assign({k:'teach',text,mood:mood||'happy'},x||{});
 function mc(q,right,wrongs,why,x){const opts=shuffle([right,...wrongs]);return Object.assign({k:'mc',q,opts,a:opts.indexOf(right),why:why||''},x||{})}
-const noteQ=(si,f)=>{const n=noteAt(si,f);return mc('What note is this?',n,nearNotes(n),`${STRN[si]} string, fret ${f} is ${n}.`,{fb:{max:Math.max(f,4),hl:[[si,f]],q:true}})};
+const noteQ=(si,f)=>{const n=noteAt(si,f);return mc('What note is this?',n,nearNotes(n),whyNote(si,f),{fb:{max:Math.max(f,4),hl:[[si,f]],q:true}})};
 const openQ=si=>{const n=STRN[si];return mc(`What note is the open ${n} string?`,n,nearNotes(n),`The open ${n} string plays ${n}.`,{fb:{max:4,hl:[[si,0]],q:true}})};
-const tapQ=(si,n,max=7)=>({k:'tap',q:`Tap the note ${n} on the ${STRN[si]} string`,si,n,max,why:''});
+const tapQ=(si,n,max=7)=>({k:'tap',q:`Tap the note ${n} on the ${STRN[si]} string`,si,n,max,why:whyNote(si,Array.from({length:13},(_,f)=>f).find(f=>noteAt(si,f)===n))});
 const tapF=(q,si,f,max=7)=>({k:'tap',q,si,f,max,why:''});
+const accF=(q,si,f,lab,max=7)=>({k:'tap',q,si,f,max,lab,why:whyNote(si,f)});
+const GO='#d97a00',mapHL=(si,max,flat)=>Array.from({length:max+1},(_,f)=>{const n=noteAt(si,f);return [si,f,flat?(FL[n]||n):n,n.length>1?GO:'var(--pri)']});
 const listenQ=m=>{const n=nameOf(m);return mc('Listen. Which note is this?',n,nearNotes(n),`That was ${n}.`,{snd:m})};
 const listenStr=si=>mc('Listen. Which open string is this?',STRN[si],STRN.filter((_,i)=>i!==si),`That was the ${STRN[si]} string.`,{snd:STRM[si]});
 const opn=si=>({si,f:0,l:STRN[si]});
@@ -357,15 +365,38 @@ const UNITS=[
   noteQ(3,1),noteQ(3,2),noteQ(3,3),noteQ(2,1),noteQ(2,3),
   tapQ(3,'F',5),tapQ(2,'C',5),
   tapSeq('Tap F, F# then G on the E string',[fr(3,1),fr(3,2),fr(3,3)])]},
- {id:'2.4',t:'Music alphabet',i:'🔤',d:'A to G and the sharps.',ex:()=>[
-  teach('Notes use the letters A B C D E F G, then start over. Most letters have a sharp (#) between them: A A# B C C# D D# E F F# G G#.','think'),
+ {id:'2.4',t:'Music alphabet',i:'🔤',d:'The seven letters and the gaps between them.',ex:()=>[
+  teach('Music uses only seven letters: A B C D E F G. After G you start again at A.','happy'),
   mc('What comes right after G?','A',['H','B','F']),
-  mc('Which pair has NO note between them?','E and F',['A and B','C and D','F and G'],'E–F and B–C are just one half step apart.'),
-  mc('One half step above B is…','C',['B#','C#','D']),
-  mc('One half step above E is…','F',['E#','F#','G']),
-  mc('A# sits between…','A and B',['B and C','G and A','E and F']),
+  teach('Most letters sit <b>two frets apart</b>, so there is one fret left over between them. Here is A to B: the fret with the ? is the gap. Those gap frets are the sharps and flats.','think',{fb:{max:4,hl:[[2,0,'A'],[2,1,'?',GO],[2,2,'B']]}}),
+  mc('How many frets is it from A up to B?','2',['1','3','4'],'Two frets, with one gap fret in the middle.',{fb:{max:4,hl:[[2,0,'A'],[2,2,'B']]}}),
+  teach('Two pairs have <b>no gap</b>. B and C are right next to each other, and so are E and F.','think',{fb:{max:8,hl:[[2,2,'B'],[2,3,'C'],[2,7,'E'],[2,8,'F']]}}),
+  mc('Which pair has NO note between them?','E and F',['A and B','C and D','F and G'],'E and F are neighbors. So are B and C.'),
+  mc('One fret above B is…','C',['D','A','C#'],'B and C are neighbors, so there is no gap fret.'),
   order('Put these in order, starting from C',['C','D','E','F','G'])]},
- {id:'2.5',t:'Unit 2 review',i:'⭐',review:['2.1','2.2','2.3','2.4'],d:'Mix of everything from Unit 2.'}]},
+ {id:'2.4b',t:'Sharps and flats',i:'♯',d:'What # and b mean, and why one fret has two names.',ex:()=>[
+  teach('<b>Sharp (#)</b> means one fret higher, toward the body. F is fret 1 on the E string, so F# is fret 2.','happy',{fb:{max:4,hl:[[3,1,'F'],[3,2,'F#',GO]]}}),
+  accF('F is at fret 1 on the E string. Tap F sharp.',3,2,'F#',5),
+  teach('<b>Flat (b)</b> means one fret lower, toward the headstock. G is fret 3 on the E string, so Gb is fret 2.','happy',{fb:{max:4,hl:[[3,2,'Gb',GO],[3,3,'G']]}}),
+  accF('G is at fret 3 on the E string. Tap G flat.',3,2,'Gb',5),
+  teach('You tapped the same fret both times! F# and Gb are <b>one note with two names</b>. Walk up from F and it is F sharp. Walk down from G and it is G flat.','cheer',{fb:{max:4,hl:[[3,1,'F'],[3,2,'?',GO],[3,3,'G']]}}),
+  mc('To make any note sharp, you…','Go up one fret',['Go down one fret','Go up two frets','Move to the next string']),
+  mc('To make any note flat, you…','Go down one fret',['Go up one fret','Go down two frets','Pluck softer']),
+  mc('A# is the same fret as…','Bb',['Ab','Gb','Db'],'It is one fret above A and one fret below B.'),
+  match('Match the two names for each fret',[['C#','Db'],['D#','Eb'],['F#','Gb'],['G#','Ab'],['A#','Bb']]),
+  teach('Which name do you use? The key of the song decides. A song in F says Bb, a song in E says G#. Your finger goes to the same place either way.','think'),
+  accF('A chart says Bb. B is at fret 2 on the A string. Tap Bb.',2,1,'Bb',5)]},
+ {id:'2.4c',t:'The no-gap rule',i:'🐟',d:'Big Cats Eat Fish: the two spots with no sharp.',ex:()=>[
+  teach('Remember <b>B</b>ig <b>C</b>ats <b>E</b>at <b>F</b>ish. B-C and E-F are neighbors with no fret between them. Every other pair of letters has a sharp or flat in the middle.','cheer',{fb:{max:8,hl:mapHL(2,8)}}),
+  mc('Which two pairs have no fret between them?','B-C and E-F',['A-B and D-E','C-D and F-G','G-A and B-C']),
+  teach('That rule lets you work out a whole string without memorizing it. Climb from the open string: go 2 frets to the next letter, but only 1 fret for B to C and E to F.','think',{fb:{max:8,hl:mapHL(2,8).filter(h=>h[2].length<2)}}),
+  mc('You are on D. How many frets up to E?','2',['1','3','4'],'D# / Eb sits between them.'),
+  mc('You are on E. How many frets up to F?','1',['2','3','4'],'Eat Fish: no gap.'),
+  tapSeq('Climb the A string, letters only: A, B, C, D, E',[fr(2,0),fr(2,2),fr(2,3),fr(2,5),fr(2,7)]),
+  tapSeq('Now tap only the gaps on the A string: A#, C#, D#',[fr(2,1),fr(2,4),fr(2,6)]),
+  mc('How many sharp/flat notes are there in total?','5',['7','12','4'],'Seven letters plus five in-between notes makes 12, then it all repeats at fret 12.'),
+  mc('Which of these is a real gap fret?','Between G and A',['Between B and C','Between E and F','None of these'],'G# / Ab sits between G and A.')]},
+ {id:'2.5',t:'Unit 2 review',i:'⭐',review:['2.1','2.2','2.3','2.4','2.4b','2.4c'],d:'Mix of everything from Unit 2.'}]},
 {title:'Fretboard map',sub:'Know where every note lives',color:'#ff9600',dark:'#cc7800',lessons:[
  {id:'3.1',t:'E string notes',i:'🗺️',d:'Frets 0–7 on the E string.',ex:()=>[
   teach('The E string, fret by fret: E F F# G G# A A# B. Say them out loud as you go!','cheer',{fb:{max:7,hl:[0,1,2,3,4,5,6,7].map(f=>[3,f])}}),
@@ -387,7 +418,20 @@ const UNITS=[
   teach('D string: D D# E F F# G G# A. G string: G G# A A# B C C# D.','happy',{fb:{max:7,hl:[[1,0],[1,2],[1,3],[1,5],[0,0],[0,2],[0,5],[0,7]]}}),
   noteQ(1,2),noteQ(1,3),noteQ(1,5),noteQ(0,2),noteQ(0,5),noteQ(0,7),tapQ(1,'F'),tapQ(0,'A#'),
   tapSeq('Tap E, F, G on the D string',[fr(1,2),fr(1,3),fr(1,5)])]},
- {id:'3.5',t:'Unit 3 review',i:'⭐',review:['3.1','3.2','3.3','3.4'],d:'Mix of everything from Unit 3.'}]},
+ {id:'3.4b',t:'Find any sharp or flat',i:'🔍',d:'Use the dots and shapes to land on them fast.',ex:()=>[
+  teach('Three steps for any sharp or flat: <b>1.</b> Find the plain letter. <b>2.</b> Sharp? Go up one fret. Flat? Go down one. <b>3.</b> Say both names out loud.','happy',{fb:{max:7,hl:[[2,5,'D'],[2,6,'D#',GO]]}}),
+  accF('Find A on the E string (fret 5), then tap Ab.',3,4,'Ab'),
+  accF('Find C on the A string (fret 3), then tap C#.',2,4,'C#'),
+  teach('Use the neck dots. On the E, A and D strings, the dots at frets 3, 5 and 7 are <b>all plain letters</b>. So frets 4 and 6 between them are always sharps or flats.','cheer',{fb:{max:7,hl:[3,2,1].flatMap(si=>[3,4,5,6,7].map(f=>mapHL(si,7)[f]))}}),
+  mc('On the E, A and D strings, frets 4 and 6 are always…','Sharps or flats',['Plain letters','Open notes','The same note']),
+  teach('The G string is the odd one out. Its fret 3 dot is A# / Bb, and fret 4 is plain B.','think',{fb:{max:7,hl:[3,4,5,6,7].map(f=>mapHL(0,7)[f])}}),
+  accF('Tap Bb on the G string',0,3,'Bb'),
+  accF('Tap Eb on the A string',2,6,'Eb'),
+  accF('Tap G# on the D string',1,6,'G#'),
+  teach('Octave shape: from the E or A string, go <b>two strings over and two frets up</b> for the same note, higher. Know F# on the E string and you get F# on the D string for free.','happy',{fb:{max:7,hl:[[3,2,'F#',GO],[1,4,'F#',GO]]}}),
+  accF('C# is at fret 4 on the A string. Use the octave shape to tap C# on the G string.',0,6,'C#'),
+  tapSeq('Tap every sharp on the E string up to fret 7: F#, G#, A#',[fr(3,2),fr(3,4),fr(3,6)])]},
+ {id:'3.5',t:'Unit 3 review',i:'⭐',review:['3.1','3.2','3.3','3.4','3.4b'],d:'Mix of everything from Unit 3.'}]},
 {title:'Rhythm',sub:'Beat, bars, eighth notes',color:'#ff4b8b',dark:'#cc3c6f',lessons:[
  {id:'4.1',t:'Feel the beat',i:'🥁',d:'Steady pulse. Tap along.',ex:()=>[
   teach('The beat is the steady pulse of a song, like tapping your foot. Bass players are the heartbeat of the band! ❤️','cheer'),
@@ -482,7 +526,6 @@ function startReview(force){
 
 /* ============ songs ============ */
 const KEYS=['C major','G major','D major','A major','E major','F major','A minor','E minor','B minor','F minor'];
-const FL={'A#':'Bb','D#':'Eb','G#':'Ab','C#':'Db','F#':'Gb'};
 const SHARP={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#',Cb:'B',Fb:'E','E#':'F','B#':'C'};
 const CH_RE=/^[A-G][#b]?(m|M|maj|min|dim|aug|sus|add|°|\+|\d|\(|\)|b|#|\/[A-G][#b]?)*$/;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -582,6 +625,30 @@ function openAddSong(){
 }
 
 
+/* ============ sharps and flats guide ============ */
+function openSharps(){
+  let flat=false,show='all',sel=null;
+  openSheet(`<div class="shh"><h3>Sharps and flats</h3><button id="shx" aria-label="Close">✕</button></div>
+   <p style="margin:0 0 8px"><b>#</b> is one fret up, <b>b</b> is one fret down. Tap any fret to see why it has its name.</p>
+   <div class="seg" id="sf" style="justify-content:center;margin:6px 0"><button data-v="0" class="on">Sharp names</button><button data-v="1">Flat names</button></div>
+   <div class="seg" id="sw" style="justify-content:center;margin:6px 0"><button data-v="all" class="on">All</button><button data-v="let">Letters</button><button data-v="acc"># and b only</button></div>
+   <div id="sm"></div><div class="hint" id="sx" style="min-height:66px;line-height:1.4">Purple is a plain letter. Orange is a sharp or flat.</div>
+   <button class="btn big" id="sd">Drill sharps and flats</button>
+   <div class="card" style="margin:14px 0"><h3>Find any of them</h3><p>1. Find the plain letter.<br>2. Sharp: up one fret. Flat: down one fret.<br>3. Say both names, like "A sharp, B flat".</p></div>
+   <div class="card" style="margin:14px 0"><h3>Big Cats Eat Fish</h3><p>B-C and E-F are neighbors with no fret between them. Every other pair of letters is two frets apart, with a sharp or flat in the middle.</p></div>
+   <div class="card" style="margin:14px 0"><h3>Use the dots</h3><p>On the E, A and D strings, frets 3, 5 and 7 are all plain letters, so frets 4 and 6 are always sharps or flats. The G string is the exception: fret 3 is A# / Bb and fret 4 is B.</p></div>
+   <div class="card" style="margin:14px 0"><h3>Why two names?</h3><p>Same fret, same sound. The key of the song picks the name: a song in F uses Bb, a song in E uses G#.</p></div>`,{full:true},()=>{
+    $('#shx').onclick=closeSheet;$('#sd').onclick=()=>{S.drAcc=true;save();closeSheet();openDrill()};
+    const draw=()=>{const hl=[0,1,2,3].flatMap(si=>mapHL(si,7,flat)).filter(h=>show==='all'||(show==='acc')===isAcc(h[0],h[1])).map(h=>sel&&h[0]===sel[0]&&h[1]===sel[1]?[h[0],h[1],h[2],'var(--green)']:h);
+      if(sel&&!hl.some(h=>h[0]===sel[0]&&h[1]===sel[1])){const n=noteAt(...sel);hl.push([...sel,flat?(FL[n]||n):n,'var(--green)'])}
+      $('#sm').innerHTML=fbSVG({max:7,tap:true,hl});
+      $$('#sm .cell').forEach(c=>c.onclick=()=>{sel=[+c.dataset.s,+c.dataset.f];tone(midiAt(...sel),1.2);$('#sx').innerHTML=whyNote(...sel);draw()})};
+    $$('#sf button').forEach(b=>b.onclick=()=>{flat=b.dataset.v==='1';$$('#sf button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+    $$('#sw button').forEach(b=>b.onclick=()=>{show=b.dataset.v;sel=null;$$('#sw button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+    draw();
+  });
+}
+
 /* ============ note drill ============ */
 const drKey=(si,f)=>si+':'+f;
 function drPick(pool,avoid){
@@ -594,13 +661,15 @@ function openDrill(){
   const start=()=>{
     openSheet(head+`<div class="cen">${mascot('think',90)}</div><p class="cen">${N} quick cards. Thump asks you more about the notes you miss or are slow on, and brings misses back within a few cards.</p>
      <div class="seg" id="rg" style="justify-content:center;margin:10px 0">${[[5,'Frets 0–5'],[7,'0–7'],[12,'0–12']].map(([v,t])=>`<button data-v="${v}" class="${(S.drMax||5)===v?'on':''}">${t}</button>`).join('')}</div>
+     <div class="seg" id="ra" style="justify-content:center;margin:10px 0"><button data-v="0" class="${S.drAcc?'':'on'}">All notes</button><button data-v="1" class="${S.drAcc?'on':''}">Sharps and flats</button></div>
      <button class="btn big" id="dgo">Start</button>`,{full:true},()=>{
       $('#shx').onclick=closeSheet;
       $$('#rg button').forEach(b=>b.onclick=()=>{S.drMax=+b.dataset.v;save();$$('#rg button').forEach(x=>x.classList.toggle('on',x===b))});
+      $$('#ra button').forEach(b=>b.onclick=()=>{S.drAcc=b.dataset.v==='1';save();$$('#ra button').forEach(x=>x.classList.toggle('on',x===b))});
       $('#dgo').onclick=run});
   };
   const run=()=>{
-    const max=S.drMax||5,pool=[];for(let si=0;si<4;si++)for(let f=0;f<=max;f++)pool.push({si,f});
+    const max=S.drMax||5,pool=[];for(let si=0;si<4;si++)for(let f=0;f<=max;f++)if(!S.drAcc||isAcc(si,f))pool.push({si,f});
     let n=0,ok=0,best=0,streak=0,tsum=0,recent=[],queue=[],miss={},t00=Date.now();
     openSheet(head+`<div class="bar" style="margin:0 0 6px"><i id="dbar" style="width:0%"></i></div><div class="hint" id="dst"></div><div id="dc"></div>`,{full:true,sticky:true},()=>{
       $('#shx').onclick=()=>{logPractice((Date.now()-t00)/1000);closeSheet()};next()});
@@ -611,19 +680,19 @@ function openDrill(){
       if(qi>=0){p=queue.splice(qi,1)[0].p}else p=drPick(pool,recent);
       recent=[drKey(p.si,p.f),...recent].slice(0,4);
       const note=noteAt(p.si,p.f),t0=Date.now(),kind=Math.random()<.5?'name':'find';
-      const dc=$('#dc');delete dc.dataset.d;
+      const dc=$('#dc');delete dc.dataset.d;const fl=S.drAcc&&Math.random()<.5,dn=x=>fl?(FL[x]||x):x;
       if(kind==='name'){
         const opts=shuffle([note,...nearNotes(note)]);
-        dc.innerHTML=`<h1 class="q">What note is this?</h1>${fbSVG({max:Math.max(max,4),hl:[[p.si,p.f]],q:true})}<div class="opts">${opts.map((o,i)=>`<button class="opt" data-n="${o}"><span class="k">${i+1}</span>${o}</button>`).join('')}</div><div id="dfb" class="hint"></div>`;
+        dc.innerHTML=`<h1 class="q">What note is this?</h1>${fbSVG({max:Math.max(max,4),hl:[[p.si,p.f]],q:true})}<div class="opts">${opts.map((o,i)=>`<button class="opt" data-n="${o}"><span class="k">${i+1}</span>${dn(o)}</button>`).join('')}</div><div id="dfb" class="hint"></div>`;
         $$('.opt',dc).forEach(b=>b.onclick=()=>{if(dc.dataset.d)return;dc.dataset.d=1;const good=b.dataset.n===note;
           $$('.opt',dc).forEach(x=>{if(x.dataset.n===note)x.classList.add('ok')});if(!good)b.classList.add('bad');
           done(p,good,Date.now()-t0,note)});
       }else{
-        dc.innerHTML=`<h1 class="q">Tap ${note} on the ${STRN[p.si]} string</h1>${fbSVG({max:Math.max(max,4),tap:true,hl:[]})}<div id="dfb" class="hint"></div>`;
+        dc.innerHTML=`<h1 class="q">Tap ${dn(note)} on the ${STRN[p.si]} string</h1>${fbSVG({max:Math.max(max,4),tap:true,hl:[]})}<div id="dfb" class="hint"></div>`;
         $$('.cell',dc).forEach(c=>c.onclick=()=>{if(dc.dataset.d)return;const si=+c.dataset.s,f=+c.dataset.f;tone(midiAt(si,f),.7);
           if(si!==p.si)return;                       // only the asked string counts
           dc.dataset.d=1;const good=noteAt(si,f)===note;
-          const svg=$('.fbw',dc);svg.outerHTML=fbSVG({max:Math.max(max,4),hl:good?[[si,f,note,'var(--green)']]:[[si,f,noteAt(si,f),'var(--red)'],[p.si,p.f,note,'var(--green)']]});
+          const svg=$('.fbw',dc);svg.outerHTML=fbSVG({max:Math.max(max,4),hl:good?[[si,f,dn(note),'var(--green)']]:[[si,f,dn(noteAt(si,f)),'var(--red)'],[p.si,p.f,dn(note),'var(--green)']]});
           done(p,good,Date.now()-t0,note)});
       }
     }
@@ -631,8 +700,8 @@ function openDrill(){
       const k=drKey(p.si,p.f),e=S.dr[k]||{n:0,ok:0,ms:0},dt=Math.min(8000,ms);
       e.n++;if(good)e.ok++;e.ms=e.n===1?dt:Math.round(e.ms*.7+dt*.3);S.dr[k]=e;save();
       n++;tsum+=dt;if(good){ok++;streak++;best=Math.max(best,streak);sfxOK()}else{streak=0;sfxBad();miss[note+' · '+STRN[p.si]]=1;queue.push({p,due:n+3})}
-      $('#dfb').innerHTML=good?'<b style="color:var(--green-d)">Nice!</b>':`<b style="color:var(--red)">That is ${note} on the ${STRN[p.si]} string.</b> It comes back soon.`;
-      setTimeout(next,good?550:1700);
+      $('#dfb').innerHTML=good?'<b style="color:var(--green-d)">Nice!</b>':`<b style="color:var(--red)">Not quite.</b> ${whyNote(p.si,p.f)}`;
+      setTimeout(next,good?550:isAcc(p.si,p.f)?4200:2000);
     }
     function finish(){
       const m=logPractice((Date.now()-t00)/1000),acc=Math.round(ok/n*100),r=addXp(8);mark('drill');
@@ -774,9 +843,10 @@ function renderPractice(){
   <button class="tool" id="drillBtn"><em>⚡</em><div><b>Note drill</b><small>Quick cards that target your weak notes</small></div></button>
   <button class="tool" data-tool="tuner"><em>🎯</em><div><b>Tune by ear</b><small>Hear the E A D G target notes</small></div></button>
   <button class="tool" data-tool="metro"><em>🥁</em><div><b>Metronome</b><small>Keep time, 40 to 200 BPM</small></div></button>
+  <button class="tool" id="shBtn"><em style="color:#d97a00;font-weight:800;width:40px;text-align:center">#b</em><div><b>Sharps and flats guide</b><small>See where they all are and why</small></div></button>
   <button class="tool" data-tool="board"><em>🗺️</em><div><b>Fretboard explorer</b><small>Tap any fret to hear and name the note</small></div></button>
   <div class="card"><h3>Tip</h3><p>Headphones help you hear the low notes. Lessons play bass-like tones, so turn your volume up a little.</p></div>`;
-  $('#drillBtn').onclick=()=>{click();openDrill()};
+  $('#drillBtn').onclick=()=>{click();openDrill()};$('#shBtn').onclick=()=>{click();openSharps()};
   $$('.tool[data-tool]').forEach(b=>b.onclick=()=>{click();openTool(b.dataset.tool)});
 }
 function saveStatus(){
@@ -883,13 +953,13 @@ function rMC(ex,b){
   R.check=()=>{const ok=R.ans===ex.a;os[ex.a].classList.add('ok');if(!ok)os[R.ans].classList.add('bad');os.forEach(x=>x.classList.remove('sel'));return {ok,right:ex.opts[ex.a]}};
 }
 function rTap(ex,b){
-  const draw=()=>{b.innerHTML=`<h1 class="q">${ex.q}</h1>${fbSVG({max:ex.max,tap:!R.done,hl:R.ans?[[R.ans[0],R.ans[1],noteAt(...R.ans),R.col||'var(--pri)']].concat(R.show||[]):(R.show||[])})}<p class="hint">Tap a spot on the fretboard</p>`;
+  const draw=()=>{b.innerHTML=`<h1 class="q">${ex.q}</h1>${fbSVG({max:ex.max,tap:!R.done,hl:R.ans?[[R.ans[0],R.ans[1],R.done&&ex.lab&&R.ans[0]===ex.si&&R.ans[1]===ex.f?ex.lab:noteAt(...R.ans),R.col||'var(--pri)']].concat(R.show||[]):(R.show||[])})}<p class="hint">Tap a spot on the fretboard</p>`;
     $$('.cell',b).forEach(c=>c.onclick=()=>{if(R.done)return;R.ans=[+c.dataset.s,+c.dataset.f];tone(midiAt(...R.ans),.8);setBtn('Check',true);draw()})};
   setBtn('Check',false);draw();
   R.check=()=>{const [si,f]=R.ans;let ok,tf=0;
     if(ex.f!==undefined){ok=si===ex.si&&f===ex.f;tf=ex.f}
     else{ok=si===ex.si&&noteAt(si,f)===ex.n;for(let k=0;k<=ex.max;k++)if(noteAt(ex.si,k)===ex.n){tf=k;break}}
-    if(!ok)R.show=[[ex.si,tf,noteAt(ex.si,tf),'var(--green)']];
+    if(!ok)R.show=[[ex.si,tf,ex.lab||noteAt(ex.si,tf),'var(--green)']];
     R.col=ok?'var(--green)':'var(--red)';setTimeout(draw,0);return {ok,right:`${STRN[ex.si]} string, fret ${tf}`}};
 }
 function rOrder(ex,b){
@@ -1003,7 +1073,7 @@ function openTool(name){
   }else{
     openSheet(head('Fretboard explorer')+`<p>Tap anywhere on the neck to hear it. Use headphones or speakers with some bass for the lowest notes.</p><div id="fx"></div><div class="num" id="fn">–</div><div class="hint" id="fh"></div>`,{full:true},()=>{
       $('#shx').onclick=closeSheet;let sel=null;
-      const draw=()=>{$('#fx').innerHTML=fbSVG({max:12,tap:true,hl:sel?[[sel[0],sel[1],noteAt(...sel)]]:[]});$$('#fx .cell').forEach(c=>c.onclick=()=>{sel=[+c.dataset.s,+c.dataset.f];const m=midiAt(...sel);tone(m,1.4);$('#fn').textContent=noteAt(...sel);$('#fh').textContent=`${STRN[sel[0]]} string, fret ${sel[1]} · ${hz(m).toFixed(1)} Hz`;draw()})};
+      const draw=()=>{$('#fx').innerHTML=fbSVG({max:12,tap:true,hl:sel?[[sel[0],sel[1],noteAt(...sel)]]:[]});$$('#fx .cell').forEach(c=>c.onclick=()=>{sel=[+c.dataset.s,+c.dataset.f];const m=midiAt(...sel);tone(m,1.4);$('#fn').textContent=noteAt(...sel);$('#fh').innerHTML=whyNote(...sel);draw()})};
       draw();
     });
   }
