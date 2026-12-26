@@ -1,7 +1,7 @@
 {
   "name": "Thump: Learn Bass",
   "short_name": "Thump",
-  "description": "Learn bass guitar with bite-sized lessons, a mascot and a path map.",
+  "description": "Learn bass guitar and Spanish with bite-sized lessons, a mascot and a path map.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Thump: Learn Bass</title>
-<meta name="claude:search" content="Thump is a gamified bass guitar learning app in the style of language-learning apps. You follow a winding lesson path with a mascot, earn XP and streaks, answer fretboard and rhythm exercises, and tap notes on a fretboard to learn where they live. It also includes a tune-by-ear tool, a metronome and a fretboard explorer.">
+<meta name="claude:search" content="Thump is a gamified learning app for bass guitar and Spanish in the style of language-learning apps. You follow a winding lesson path with a mascot, earn XP and streaks, answer fretboard and rhythm exercises, and tap notes on a fretboard to learn where they live. It also includes a tune-by-ear tool, a metronome and a fretboard explorer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#7b5cfa">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -155,11 +155,21 @@ button,a{touch-action:manipulation}
 .leg{display:flex;gap:12px;font-size:12px;color:var(--mute);justify-content:center}.leg b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
 .bigc{font-size:72px;font-weight:800;text-align:center;line-height:1.1;margin:8px 0}.cps.c{justify-content:center}.cps span.on{background:var(--pri);border-color:var(--pri);color:#fff}
 #rpad,.pad{touch-action:none}
+#top{align-items:center}#crs{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden;flex:0 0 auto}#crs button{border:0;background:none;padding:7px 9px;font-size:13px;font-weight:800;color:var(--mute);white-space:nowrap}#crs button.on{background:var(--pri);color:#fff}
+#top .chip{font-size:15px;padding:4px 3px;gap:4px}#top{gap:4px;padding-left:12px;padding-right:12px}
+.pills{flex-wrap:wrap}
+.spks{display:flex;gap:10px}.spk.sl{width:56px}.q .es{color:var(--pri)}.q .fl{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}.q .tr{display:block;font-size:16px;color:var(--mute);font-weight:600;margin-top:8px}.q u{text-decoration:none;border-bottom:3px solid var(--mute)}
+.say2{display:flex;align-items:center;gap:10px}.say2>svg{flex:0 0 72px}.bubble.sm{margin:0;font-weight:700}.bubble.sm::before{left:-10px;top:50%;transform:translateY(-50%) rotate(-45deg)}
+.ms{border:0;background:none;font-size:20px;padding:0 4px 0 0}.chip2.s{font-size:18px;padding:9px 13px}.art{font-size:20px;font-weight:800;align-self:center;color:var(--mute);padding-right:2px}
+.wr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--line);padding:10px 2px;font-size:15px}.wr i{flex:0 0 10px;height:10px;border-radius:50%}.wr b{flex:1}.wr>span:last-child{flex:1;color:var(--mute)}
+.wr.big{border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:11px 14px;font-size:17px}.wr .sp{flex:0 0 auto}
+#upd{position:fixed;left:16px;right:16px;bottom:calc(var(--sab) + 84px);z-index:40;max-width:528px;margin:0 auto}
 </style>
 </head>
 <body>
 <div id="app">
   <header id="top">
+    <div id="crs"><button data-c="bass" aria-label="Bass course">🎸 Bass</button><button data-c="es" aria-label="Spanish course">💬 Spanish</button></div>
     <div class="chip s">🔥<b id="cS">0</b></div>
     <div class="chip x">⚡<b id="cX">0</b></div>
     <div class="chip h" id="chipR" title="Reviews due">🧠<b id="cH">0</b></div>
@@ -182,6 +192,7 @@ button,a{touch-action:manipulation}
 </div>
 <div id="sheet" hidden></div>
 <canvas id="confetti"></canvas>
+<button class="btn green" id="upd" hidden>New version ready. Tap to update</button>
 <div id="toast"></div>
 
 <script>
@@ -209,7 +220,7 @@ const nearNotes=(n,k=3)=>{const i=NOTES.indexOf(n);return [1,-1,2,-2,3,-3,5,7].m
 
 /* ============ state ============ */
 const KEY='thump.v1';
-const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,drAcc:false,tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0,launches:0,first:0,bk:0});
+const defaults=()=>({xp:0,streak:0,last:'',done:{},sr:{},songs:[],bpm:{},dr:{},min:{},did:{},drMax:5,drAcc:false,course:'bass',w:{},tab:'learn',dayXp:{},sound:true,fl:'',goal:30,hideInstall:false,free:false,ts:0,launches:0,first:0,bk:0});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('thump',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let idbReady=false;
@@ -314,6 +325,12 @@ const rhy=(q,bits,bpm)=>({k:'rhythm',q,bits,bpm,slots:bits.length});
 const order=(q,words,why)=>({k:'order',q,words,why:why||''});
 const match=(q,pairs)=>({k:'match',q,pairs});
 const OPEN4={max:4,hl:[0,1,2,3].map(i=>[i,0,STRN[i]])};
+
+const rh16=(q,bits,bpm)=>({k:'rhythm',q,bits,bpm,slots:bits.length,div:4});
+/* movable shapes: [strings up from root, frets from root] */
+const SH={major:[[0,0],[0,2],[1,-1],[1,0],[1,2],[2,-1],[2,1],[2,2]],minor:[[0,0],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,2]],maj3:[[0,0],[1,-1],[1,2]],min3:[[0,0],[0,3],[1,2]],dom7:[[0,0],[1,-1],[1,2],[2,0]],min7:[[0,0],[0,3],[1,2],[2,0]],r58:[[0,0],[1,2],[2,2]],mpent:[[0,0],[0,3],[1,0],[1,2],[2,0],[2,2]],blues:[[0,0],[0,3],[1,0],[1,1],[1,2],[2,0],[2,2]]};
+const shq=(sh,si,f)=>sh.map(([a,b])=>fr(si-a,f+b)),shl=(sh,si,f)=>shq(sh,si,f).map(t=>t.l);
+const shp=(sh,si,f,lab)=>{const q=shq(sh,si,f);return {max:Math.max(7,...q.map(t=>t.f)),hl:q.map((t,i)=>[t.si,t.f,lab?lab[i]:t.l,i===0||t.l===q[0].l?GO:'var(--pri)'])}};
 
 /* ============ curriculum ============ */
 const UNITS=[
@@ -486,14 +503,373 @@ const UNITS=[
   tapSeq('Root–fifth in A: tap A, E, A, E',[opn(2),fr(1,2),opn(2),fr(1,2)]),
   rhy('Tap the groove rhythm',[1,0,1,0,1,0,1,1],70),
   mc('A groove built from root and fifth uses…','Two notes, repeated',['Every fret','Only open strings on G','No rhythm'])]},
- {id:'5.5',t:'Unit 5 review',i:'🏆',review:['5.1','5.2','5.3','5.4'],d:'The final test of the course.'}]}
+ {id:'5.5',t:'Unit 5 review',i:'🏆',review:['5.1','5.2','5.3','5.4'],d:'Mix of everything from Unit 5.'}]},
+{title:'Scales',sub:'The patterns behind every bass line',color:'#2f9e44',dark:'#237a34',lessons:[
+ {id:'6.1',t:'Whole and half steps',i:'👣',d:'The ruler you measure scales with.',ex:()=>[
+  teach('A <b>half step</b> is one fret. A <b>whole step</b> is two frets. Every scale is just a recipe of whole (W) and half (H) steps.','happy',{fb:{max:5,hl:[[3,1,'1'],[3,2,'H',GO],[3,3,'W']]}}),
+  mc('A whole step is how many frets?','2',['1','3','4']),
+  accF('Start at G (E string, fret 3). Tap the note one whole step up.',3,5,'A',7),
+  accF('Start at B (A string, fret 2). Tap the note one half step up.',2,3,'C',7),
+  mc('From E to F is a…','Half step',['Whole step','Octave','Fifth'],'Eat Fish: no gap between them.'),
+  mc('From G to A is a…','Whole step',['Half step','Octave','Fifth'],'G# / Ab sits in between.'),
+  mc('Two half steps make…','One whole step',['One octave','One fifth','One bar'])]},
+ {id:'6.2',t:'The major scale',i:'🌞',d:'W W H W W W H, the happy one.',ex:()=>[
+  teach('The major scale recipe is <b>W W H W W W H</b>. Start on G and you get G A B C D E F# G. This is the "do re mi" sound.','cheer',{fb:shp(SH.major,3,3)}),
+  mc('What is the major scale recipe?','W W H W W W H',['W H W W H W W','H W W H W W W','W W W H W W H']),
+  mc('Which note makes G major different from plain letters?','F#',['C#','G#','A#'],'The last half step needs F#, one fret under G.'),
+  tapSeq('Climb the G major scale',shq(SH.major,3,3),{labels:shl(SH.major,3,3)}),
+  mc('Listen. Major or minor scale?','Major',['Minor'],'Bright and settled: major.',{snd:[43,45,47,48,50,52,54,55]}),
+  teach('Now on your real bass: play that G major scale slowly, one note per click at 60 BPM, up and back down.','happy',{fb:shp(SH.major,3,3)})]},
+ {id:'6.3',t:'Move the shape',i:'🚚',d:'One shape, every key.',ex:()=>[
+  teach('The scale shape never changes. Slide it so it starts on a new root and you are in a new key. Here it is from A, fret 5.','think',{fb:shp(SH.major,3,5)}),
+  mc('You know G major at fret 3. How do you play A major?','Same shape, starting at fret 5',['A brand new shape','Same frets, faster','Only open strings']),
+  tapSeq('Play A major: same shape, starting at fret 5',shq(SH.major,3,5),{labels:shl(SH.major,3,5)}),
+  teach('It works from the A string too. Start at fret 3 and you get C major, which has no sharps or flats.','happy',{fb:shp(SH.major,2,3)}),
+  tapSeq('Play C major from the A string',shq(SH.major,2,3),{labels:shl(SH.major,2,3)}),
+  mc('Which major scale has no sharps or flats?','C major',['G major','D major','A major'])]},
+ {id:'6.4',t:'The minor scale',i:'🌙',d:'The darker cousin.',ex:()=>[
+  teach('The minor scale recipe is <b>W H W W H W W</b>. The big change is the 3rd note, one fret lower than in major. Here is A minor: A B C D E F G A.','think',{fb:shp(SH.minor,3,5)}),
+  mc('Compared with major, the 3rd note in minor is…','One fret lower',['One fret higher','The same','Two frets higher']),
+  tapSeq('Climb the A minor scale',shq(SH.minor,3,5),{labels:shl(SH.minor,3,5)}),
+  mc('Listen. Major or minor scale?','Minor',['Major'],'Darker: minor.',{snd:[45,47,48,50,52,53,55,57]}),
+  mc('Listen. Major or minor scale?','Major',['Minor'],'Bright: major.',{snd:[45,47,49,50,52,54,56,57]}),
+  mc('A minor uses…','Only plain letters',['Three sharps','Two flats','Only sharps'],'A minor has the same notes as C major.')]},
+ {id:'6.5',t:'Unit 6 review',i:'⭐',review:['6.1','6.2','6.3','6.4'],d:'Mix of everything from Unit 6.'}]},
+{title:'Chord tones',sub:'Play the notes inside the chord',color:'#1c7ed6',dark:'#1562a8',lessons:[
+ {id:'7.1',t:'Major triads',i:'🔺',d:'Root, 3rd, 5th.',ex:()=>[
+  teach('A chord is notes 1, 3 and 5 of the scale played together. On bass we play them one at a time. G major is <b>G B D</b>.','happy',{fb:shp(SH.maj3,3,3,['1','3','5'])}),
+  mc('Which scale notes make a major chord?','1, 3 and 5',['1, 2 and 3','1, 4 and 6','2, 4 and 6']),
+  tapSeq('Play G major: root, 3rd, 5th',shq(SH.maj3,3,3),{labels:['G','B','D']}),
+  tapSeq('Same shape from C: root, 3rd, 5th',shq(SH.maj3,2,3),{labels:['C','E','G']}),
+  mc('What are the notes in a C major chord?','C E G',['C D E','C F A','C D# G']),
+  mc('In a major chord, the 3rd is one string over and…','One fret back',['The same fret','Two frets up','Three frets up'],'',{fb:shp(SH.maj3,3,3,['1','3','5'])})]},
+ {id:'7.2',t:'Minor triads',i:'🔻',d:'Lower the 3rd by one fret.',ex:()=>[
+  teach('Make any major chord minor by moving the <b>3rd down one fret</b>. A minor is <b>A C E</b>. On a chart, a small m means minor: Am.','think',{fb:shp(SH.min3,3,5,['1','b3','5'])}),
+  mc('What does the m in Am mean?','Minor',['Major','Metronome','Middle']),
+  tapSeq('Play A minor: root, b3, 5th',shq(SH.min3,3,5),{labels:['A','C','E']}),
+  mc('What are the notes in A minor?','A C E',['A C# E','A D E','A B C']),
+  mc('Listen. Major or minor chord?','Minor',['Major'],'The lowered 3rd makes it sad.',{snd:[45,48,52]}),
+  mc('Listen. Major or minor chord?','Major',['Minor'],'Bright 3rd: major.',{snd:[45,49,52]}),
+  mc('A chart says C, then Am. Which note is NOT in both chords?','G',['C','E'],'C is C E G and Am is A C E. They share C and E.')]},
+ {id:'7.3',t:'Seventh chords',i:'7️⃣',d:'The bluesy extra note.',ex:()=>[
+  teach('A <b>7</b> chord adds one more note, two frets below the octave. G7 is <b>G B D F</b>. You hear it all over blues, funk and soul.','happy',{fb:shp(SH.dom7,3,3,['1','3','5','b7'])}),
+  tapSeq('Play G7: root, 3rd, 5th, b7',shq(SH.dom7,3,3),{labels:['G','B','D','F']}),
+  mc('The b7 sits how far below the octave?','Two frets',['One fret','Three frets','Five frets']),
+  tapSeq('Play A7: same shape, starting at fret 5',shq(SH.dom7,3,5),{labels:['A','C#','E','G']}),
+  mc('How many different notes are in a G7 chord?','4',['3','5','7']),
+  tapSeq('Play Am7: root, b3, 5th, b7',shq(SH.min7,3,5),{labels:['A','C','E','G']})]},
+ {id:'7.4',t:'Read a chord chart',i:'🗒️',d:'Turn chord names into notes.',ex:()=>[
+  teach('Three quick rules. A letter alone (<b>G</b>) is major. An <b>m</b> (Gm) is minor. A <b>7</b> adds the b7. Not sure? The root is always safe.','think'),
+  mc('A chart says D. What kind of chord is it?','Major',['Minor','Seventh','Unknown']),
+  mc('What is the safest note to play on any chord?','The root',['The b7','The 3rd','Any open string']),
+  mc('A chart says C/E. What does the bass play?','E',['C','G','A'],'The letter after the slash is the bass note.'),
+  teach('A slash chord like <b>C/E</b> is a note to you: C chord, but the bass plays <b>E</b>.','cheer'),
+  tapSeq('Tap the bass notes: G, D/F#, Em',[fr(3,3),fr(3,2),fr(3,0)],{labels:['G','D/F#','Em']}),
+  match('Match the chord to its notes',[['G','G B D'],['Am','A C E'],['C','C E G'],['Em','E G B']])]},
+ {id:'7.5',t:'Unit 7 review',i:'⭐',review:['7.1','7.2','7.3','7.4'],d:'Mix of everything from Unit 7.'}]},
+{title:'Tighter rhythm',sub:'Sixteenths, off-beats, space',color:'#e64980',dark:'#b83766',lessons:[
+ {id:'8.1',t:'Sixteenth notes',i:'⚡',d:'Four notes per beat.',ex:()=>[
+  teach('Split one beat into four and you get sixteenth notes. Count them <b>1 e & a, 2 e & a</b>. The number is still where the click lands.','happy'),
+  mc('How many sixteenth notes fit in one beat?','4',['2','3','8']),
+  mc('How do you count one beat of sixteenths?','1 e & a',['1 & 2 &','1 2 3 4','1 a 2 a']),
+  rh16('Two beats: tap only the numbers',[1,0,0,0,1,0,0,0],60),
+  rh16('Two beats: tap the number and the &',[1,0,1,0,1,0,1,0],60),
+  rh16('Two beats of straight sixteenths',[1,1,1,1,1,1,1,1],50)]},
+ {id:'8.2',t:'Sixteenth grooves',i:'🕺',d:'The funk building blocks.',ex:()=>[
+  teach('Funk grooves mix long and short. Two classics: the <b>gallop</b> (1 _ & a) and its mirror image (1 e & _). Say them out loud before you tap.','cheer'),
+  rh16('The gallop: 1 & a, 2 & a',[1,0,1,1,1,0,1,1],52),
+  rh16('Mirror image: 1 e &, 2 e &',[1,1,1,0,1,1,1,0],52),
+  mc('In 1 _ & a, which part is silent?','e',['1','&','a']),
+  rh16('Mix them: 1 & a, then 2',[1,0,1,1,1,0,0,0],56)]},
+ {id:'8.3',t:'Syncopation',i:'🪩',d:'Land between the beats.',ex:()=>[
+  teach('<b>Syncopation</b> means accenting the spots between the beats. Keep your foot on 1 2 3 4 while the notes land on the &s. That push and pull is groove.','think'),
+  mc('Syncopation puts notes…','Between the main beats',['Only on beat 1','Faster and faster','On every beat']),
+  rhy('Tap only the &s',[0,1,0,1,0,1,0,1],62),
+  rhy('Tap 1, the & of 2, and 4',[1,0,0,1,0,0,1,0],70),
+  rhy('Tap 1, then the & of 2, 3 and 4',[1,0,0,1,0,1,0,1],64),
+  mc('While you play off the beat, your foot should…','Keep tapping the beat',['Stop','Tap the off-beats only','Speed up'])]},
+ {id:'8.4',t:'Lock with the drums',i:'🥁',d:'Kick, snare and you.',ex:()=>[
+  teach('In most rock and pop, the <b>kick drum</b> lands on 1 and 3 and the <b>snare</b> on 2 and 4. Match your notes to the kick and the whole band sounds tighter.','happy'),
+  mc('Which drum should your notes line up with most?','Kick drum',['Snare','Cymbals','Hi-hat']),
+  mc('The backbeat (snare) lands on…','2 and 4',['1 and 3','1 only','Every &']),
+  rhy('Kick pattern: 1, 3 and the & of 3',[1,0,0,0,1,1,0,0],76),
+  rhy('Kick pattern: 1, & of 2, 3',[1,0,0,1,1,0,0,0],76),
+  teach('How a note <b>ends</b> matters as much as how it starts. Try cutting your note off right when the snare hits. Instant groove.','cheer'),
+  mc('To cut a note short with your fretting hand, you…','Lift your finger off the fret, still touching the string',['Pull your hand off the neck','Press harder','Turn the volume down'])]},
+ {id:'8.5',t:'Unit 8 review',i:'⭐',review:['8.1','8.2','8.3','8.4'],d:'Mix of everything from Unit 8.'}]},
+{title:'Build bass lines',sub:'From roots to real lines',color:'#f08c00',dark:'#bd6e00',lessons:[
+ {id:'9.1',t:'Octaves',i:'🎢',d:'The disco and funk move.',ex:()=>[
+  teach('The octave is <b>two strings over, two frets up</b>. Bounce between low and high root and you have a disco line.','cheer',{fb:{max:7,hl:[[3,3,'G'],[1,5,'G',GO]]}}),
+  accF('G is at fret 3 on the E string. Tap its octave on the D string.',1,5,'G'),
+  accF('C is at fret 3 on the A string. Tap its octave on the G string.',0,5,'C'),
+  tapSeq('Disco in A: low, high, low, high',[fr(3,5),fr(1,7),fr(3,5),fr(1,7)],{labels:['Low','High','Low','High']}),
+  rhy('Disco rhythm: low on the beat, high on the &',[1,1,1,1,1,1,1,1],76),
+  mc('The octave of any note sounds…','Like the same note, higher',['Like a different chord','Out of tune','Like the fifth'])]},
+ {id:'9.2',t:'Root, fifth, octave',i:'🧱',d:'Three notes that fit almost any song.',ex:()=>[
+  teach('Root, fifth and octave make a box shape. It works over major <b>and</b> minor chords, because it skips the 3rd.','happy',{fb:shp(SH.r58,3,3,['R','5','8'])}),
+  tapSeq('Over G: root, 5th, octave, 5th',[fr(3,3),fr(2,5),fr(1,5),fr(2,5)],{labels:['G','D','G','D']}),
+  tapSeq('Over C: root, 5th, octave, 5th',[fr(2,3),fr(1,5),fr(0,5),fr(1,5)],{labels:['C','G','C','G']}),
+  mc('Why is root-5-octave safe over both major and minor?','It skips the 3rd',['It uses open strings','It is always in C','It is played slowly']),
+  mc('What is the fifth of G?','D',['C','E','B'])]},
+ {id:'9.3',t:'Approach notes',i:'🛬',d:'Slide into the next chord.',ex:()=>[
+  teach('Before a chord changes, play the note <b>one fret below or above</b> the new root. It pulls the ear right into the change. Going from G to C? Play B, then C.','think',{fb:{max:5,hl:[[3,3,'G'],[2,2,'B',GO],[2,3,'C']]}}),
+  mc('An approach note is usually…','One fret away from the next root',['Five frets away','An open string','The same as the root']),
+  mc('Next chord is D. Which note approaches it from below?','C#',['C','E','F'],'C# is one fret under D.'),
+  tapSeq('Go from G to C: G, G, B, C',[fr(3,3),fr(3,3),fr(2,2),fr(2,3)]),
+  tapSeq('Go from C to A, from above: C, A#, A',[fr(2,3),fr(3,6),fr(3,5)]),
+  mc('Approach notes belong on…','The last beat before the change',['Beat 1 of the new chord','Every beat','Only the last bar'])]},
+ {id:'9.4',t:'Walking bass',i:'🚶',d:'One note per beat, always moving.',ex:()=>[
+  teach('A walking line plays <b>one note on every beat</b>. Beat 1 is the root, 2 and 3 are chord tones, and 4 leads into the next chord.','happy'),
+  mc('In a walking line, beat 1 is usually the…','Root',['Approach note','Rest','b7']),
+  tapSeq('Walk from A7 to D7: A, C#, E, C#, then D',[fr(3,5),fr(2,4),fr(2,7),fr(2,4),fr(2,5)],{labels:['A','C#','E','C#','D']}),
+  mc('In that line, what job does the last C# do?','Leads into D',['Ends the song','Marks the key','Nothing'],'C# is one fret below D.'),
+  tapSeq('Walk from G to C: G, B, D, B, then C',[fr(3,3),fr(2,2),fr(2,5),fr(2,2),fr(2,3)]),
+  rhy('Walking rhythm: every beat, dead even',[1,1,1,1],96)]},
+ {id:'9.5',t:'Unit 9 review',i:'⭐',review:['9.1','9.2','9.3','9.4'],d:'Mix of everything from Unit 9.'}]},
+{title:'Riffs and the high frets',sub:'Pentatonics, blues, frets 8 to 12',color:'#9c36b5',dark:'#7a2a8e',lessons:[
+ {id:'10.1',t:'Minor pentatonic',i:'🤘',d:'Five notes, thousands of riffs.',ex:()=>[
+  teach('Take the minor scale, drop two notes, and you get the <b>minor pentatonic</b>: 1 b3 4 5 b7. It is behind a huge share of rock, blues and funk riffs. Here it is in A.','cheer',{fb:shp(SH.mpent,3,5)}),
+  mc('How many different notes are in a pentatonic scale?','5',['7','4','12'],'Penta means five.'),
+  tapSeq('Climb A minor pentatonic',shq(SH.mpent,3,5),{labels:shl(SH.mpent,3,5)}),
+  tapSeq('Now G minor pentatonic: same shape at fret 3',shq(SH.mpent,3,3),{labels:shl(SH.mpent,3,3)}),
+  mc('To move this shape to a new key, you…','Slide it to the new root',['Learn a new shape','Skip the root','Tune down']),
+  teach('On your real bass: play the shape up and down, then make up a riff from any 3 of the notes. End on the root and it will sound finished.','happy',{fb:shp(SH.mpent,3,5)})]},
+ {id:'10.2',t:'The blues note',i:'💙',d:'One extra note with attitude.',ex:()=>[
+  teach('Add one note between the 4 and the 5 and you have the <b>blues scale</b>. In A it is D# (also called Eb). Pass through it, do not sit on it.','think',{fb:shp(SH.blues,3,5,['1','b3','4','b5','5','b7','8'])}),
+  mc('The blue note sits between which two notes?','The 4 and the 5',['The 1 and the 2','The 5 and the b7','The b7 and the 8']),
+  tapSeq('Climb the A blues scale',shq(SH.blues,3,5),{labels:shl(SH.blues,3,5)}),
+  tapSeq('Blues lick: D, D#, E, G, A',[fr(2,5),fr(2,6),fr(2,7),fr(1,5),fr(1,7)]),
+  mc('How should you treat the blue note?','Pass through it',['Hold it as long as you can','Start every song on it','Never play it'])]},
+ {id:'10.3',t:'Frets 8 to 12',i:'🏔️',d:'The neck above fret 7.',ex:()=>[
+  teach('Fret 12 is the open string again, one octave up. So work <b>backwards</b> from it. On the E string: 12 is E, 10 is D, 8 is C.','happy',{fb:{max:12,hl:[[3,8],[3,10],[3,12]]}}),
+  mc('What note is E string, fret 12?','E',['D','F','A']),
+  accF('Tap C on the E string',3,8,'C',12),accF('Tap D on the E string',3,10,'D',12),
+  accF('Tap G on the A string',2,10,'G',12),accF('Tap F on the A string',2,8,'F',12),
+  accF('Tap C on the D string',1,10,'C',12),
+  mc('What happens above fret 12?','The pattern repeats',['New letters appear','The notes go down','Nothing sounds'],'Fret 13 matches fret 1, fret 15 matches fret 3.')]},
+ {id:'10.4',t:'Same note, many places',i:'🪞',d:'Pick the spot that saves your hand.',ex:()=>[
+  teach('Go <b>one string thicker and five frets up</b> and you get the exact same pitch. A string fret 3 and E string fret 8 are both the same C.','think',{fb:{max:12,hl:[[2,3,'C'],[3,8,'C',GO]]}}),
+  mc('The same pitch one string thicker is…','Five frets higher',['Two frets higher','Five frets lower','Twelve frets higher']),
+  accF('D is at fret 5 on the A string. Tap the same D on the E string.',3,10,'D',12),
+  accF('F is at fret 3 on the D string. Tap the same F on the A string.',2,8,'F',12),
+  accF('Open G. Tap the same G on the D string.',1,5,'G',12),
+  mc('Why learn more than one spot?','Less jumping around the neck',['It is louder','Frets wear out','It changes the key'])]},
+ {id:'10.5',t:'Unit 10 review',i:'⭐',review:['10.1','10.2','10.3','10.4'],d:'Mix of everything from Unit 10.'}]},
+{title:'Play with a band',sub:'Keys, number charts, techniques',color:'#5f3dc4',dark:'#482d99',lessons:[
+ {id:'11.1',t:'Keys and numbers',i:'🔑',d:'The code bands use.',ex:()=>[
+  teach('Number the notes of a major scale 1 to 7. Musicians call chords by those numbers. In G: <b>1 is G, 4 is C, 5 is D</b>.','happy',{fb:{max:7,hl:[[3,3,'1'],[2,3,'4'],[2,5,'5']]}}),
+  mc('In the key of G, what is the 4 chord?','C',['D','E','A']),
+  mc('In the key of G, what is the 5 chord?','D',['C','E','B']),
+  teach('Shape trick: from a root on the E string, the <b>4</b> is right next to it on the A string, same fret. The <b>5</b> is two frets above that.','cheer',{fb:{max:7,hl:[[3,5,'1'],[2,5,'4'],[2,7,'5']]}}),
+  tapSeq('In A, tap the 1, 4 and 5',[fr(3,5),fr(2,5),fr(2,7)],{labels:['1','4','5']}),
+  mc('In the key of A, the 1, 4 and 5 are…','A, D, E',['A, B, C','A, C, G','A, E, G'])]},
+ {id:'11.2',t:'The four-chord song',i:'🎤',d:'1 5 6 4, and why you know it already.',ex:()=>[
+  teach('A huge number of pop songs use <b>1 5 6 4</b>. In G that is G, D, Em, C. The 6 is a minor chord. Learn it once and you can fake your way through a lot of songs.','cheer'),
+  mc('In the key of G, 1 5 6 4 is…','G, D, Em, C',['G, C, D, Em','G, A, B, C','G, Em, A, D']),
+  tapSeq('Tap the roots in G: 1, 5, 6, 4',[fr(3,3),fr(2,5),fr(2,7),fr(2,3)],{labels:['1','5','6','4']}),
+  mc('In a major key, the 6 chord is…','Minor',['Major','A slash chord','Silent']),
+  tapSeq('Tap the roots in C: C, G, A, F',[fr(2,3),fr(3,3),fr(3,5),fr(3,1)],{labels:['1','5','6','4']}),
+  mc('In the key of C, the 6 chord is…','Am',['Em','F','G'])]},
+ {id:'11.3',t:'Hammer-ons, pull-offs, slides',i:'🔨',d:'Smooth moves with fewer plucks.',ex:()=>[
+  teach('A <b>hammer-on</b>: pluck once, then drop another finger onto a higher fret. A <b>pull-off</b> is the reverse, flicking off to a lower note. A <b>slide</b> keeps the finger down and moves it along the string.','think'),
+  match('Match the tab mark to the move',[['h','Hammer-on'],['p','Pull-off'],['/','Slide up'],['x','Muted note']]),
+  mc('In a hammer-on, how many times do you pluck?','Once',['Twice','Never','Three times']),
+  mc('Tab says 5h7. You…','Pluck fret 5, then hammer fret 7',['Pluck both frets','Slide from 7 to 5','Mute fret 5']),
+  mc('Tab says 7p5. You…','Pluck fret 7, then pull off to 5',['Pluck fret 5 only','Slide up to 7','Play both together']),
+  mc('In a slide, your finger…','Keeps pressing while it moves',['Lifts and lands again','Only touches lightly','Plucks the string'])]},
+ {id:'11.4',t:'Clean and quiet',i:'🧽',d:'Muting, ghost notes, alternating.',ex:()=>[
+  teach('Pros sound clean because they stop the strings they are <b>not</b> playing. Rest your thumb on the E string when you play higher strings, and let spare fretting fingers lie lightly on the rest.','happy'),
+  mc('Where does your plucking thumb rest while you play the D string?','On a thicker string, to mute it',['In the air','On the D string','On the bridge']),
+  mc('A ghost note is…','A muted, percussive thud',['A very high note','A silent beat','A missed note']),
+  mc('Which plucking pattern keeps lines even and fast?','Index, middle, index, middle',['Index only','Thumb and pinky','All fingers at once']),
+  rh16('Ghost-note feel: 1 & a, 2 e &',[1,0,1,1,1,1,1,0],52),
+  teach('On your real bass: play 8 notes on one string at 60 BPM, strictly alternating index and middle. Listen for any that jump out louder.','cheer')]},
+ {id:'11.5',t:'Final jam',i:'🏆',review:['6.2','7.1','7.3','9.2','9.4','10.1','11.1','11.2'],d:'The best of the advanced course.'}]}
 ];
-const ALL=UNITS.flatMap(u=>u.lessons), byId=id=>ALL.find(l=>l.id===id);
+/* ============ Spanish course (Latin American) ============
+   w: words "es=en"  s: sentences "es=en=other accepted es=other accepted en"  f: "Yo [right/wrong/wrong] …=en"  tip: grammar note */
+const L=(id,t,i,d,tip,w,s,f)=>({id:'es'+id,t,i,d,es:1,tip,w:w.split('|').map(x=>x.split('=')),s:s.split('|').map(x=>x.split('=')),f:f.split('|').map(x=>x.split('='))});
+const RV=(u,i)=>({id:`es${u}.6`,t:`Unit ${u} review`,i:i||'⭐',es:1,review:[1,2,3,4,5].map(k=>`es${u}.${k}`),d:`Mix of everything from Unit ${u}.`});
+const ES_UNITS=[
+{title:'First words',sub:'Greetings, names, where you are from',color:'#e8590c',dark:'#b8460a',lessons:[
+L('1.1','Say hello','👋','Greetings and good manners.','Spanish vowels never change: <b>a</b> as in father, <b>e</b> as in bet, <b>i</b> as in see, <b>o</b> as in go, <b>u</b> as in moon. The letter <b>h</b> is always silent, so hola sounds like "OH-lah".',
+ 'hola=hello|adiós=goodbye|gracias=thank you|por favor=please|sí=yes|buenos días=good morning',
+ 'Hola, buenos días.=Hello, good morning.|No, gracias.=No, thank you.|Sí, por favor.=Yes, please.|Adiós y gracias.=Goodbye and thank you.',
+ 'Buenos [días/gracias/favor].=Good morning.|Por [favor/días/adiós].=Please.'),
+L('1.2','Your name','🙋','Introduce yourself.','<b>Yo soy</b> means I am and <b>tú eres</b> means you are. The verb already shows who you mean, so you can drop yo and tú: <b>Soy Ana</b> is a full sentence.',
+ 'me llamo=my name is|¿cómo te llamas?=what is your name?|mucho gusto=nice to meet you|¿y tú?=and you?|yo soy=I am|tú eres=you are',
+ 'Me llamo Ana.=My name is Ana.|¿Cómo te llamas?=What is your name?|Mucho gusto, Luis.=Nice to meet you, Luis.=Luis mucho gusto|Yo soy Ana, ¿y tú?=I am Ana, and you?|Tú eres Luis.=You are Luis.',
+ 'Yo [soy/eres/es] Ana.=I am Ana.|¿Cómo te [llamas/llamo/llama]?=What is your name?'),
+L('1.3','People','🧑','Man, woman, friends.','Every noun is masculine or feminine. Most words ending in <b>-o</b> take <b>el</b> or <b>un</b>, and most ending in <b>-a</b> take <b>la</b> or <b>una</b>. Learn the little word together with the noun.',
+ 'el hombre=the man|la mujer=the woman|el niño=the boy|la niña=the girl|el amigo=the friend (male)|la amiga=the friend (female)',
+ 'Él es un hombre.=He is a man.|Ella es una mujer.=She is a woman.|El niño es mi amigo.=The boy is my friend.|Ana es una niña.=Ana is a girl.|La niña es mi amiga.=The girl is my friend.',
+ 'Ella es [una/un/el] mujer.=She is a woman.|[El/La/Una] hombre es mi amigo.=The man is my friend.'),
+L('1.4','How are you?','😊','Say how you feel.','Use <b>estar</b> for how someone feels right now: yo <b>estoy</b>, tú <b>estás</b>, él or ella <b>está</b>. Men say cansad<b>o</b>, women say cansad<b>a</b>.',
+ '¿cómo estás?=how are you?|bien=well|mal=badly|cansado=tired|feliz=happy|muy=very',
+ '¿Cómo estás?=How are you?|Estoy bien, gracias.=I am well, thank you.|Estoy muy cansado.=I am very tired.|Ella está feliz.=She is happy.|¿Estás cansado?=Are you tired?',
+ 'Yo [estoy/estás/está] bien.=I am well.|¿Cómo [estás/soy/estoy]?=How are you?'),
+L('1.5','Where are you from?','🌎','Countries and cities.','Use <b>ser</b> for where you are from: <b>soy de</b> México. Use <b>vivo en</b> for where you live. <b>De</b> is from or of, and <b>en</b> is in.',
+ 'soy de=I am from|México=Mexico|Estados Unidos=the United States|¿de dónde eres?=where are you from?|vivo en=I live in|la ciudad=the city',
+ 'Soy de Estados Unidos.=I am from the United States.|¿De dónde eres?=Where are you from?|Vivo en Los Ángeles.=I live in Los Angeles.|Ella es de México.=She is from Mexico.|Vivo en la ciudad.=I live in the city.',
+ 'Yo [soy/estoy/es] de México.=I am from Mexico.|Vivo [en/de/y] la ciudad.=I live in the city.'),RV(1)]},
+{title:'Food and ordering',sub:'Drinks, meals, numbers 1 to 10',color:'#2f9e44',dark:'#237a34',lessons:[
+L('2.1','Drinks','☕','Say what you want.','To want is <b>querer</b>: yo <b>quiero</b>, tú <b>quieres</b>, él or ella <b>quiere</b>. To say no, just put <b>no</b> in front of the verb: no quiero.',
+ 'el agua=the water|el café=the coffee|la leche=the milk|el jugo=the juice|la cerveza=the beer|el té=the tea',
+ 'Quiero agua, por favor.=I want water, please.|¿Quieres café?=Do you want coffee?|Ella quiere leche.=She wants milk.|Quiero un jugo.=I want a juice.|No quiero cerveza.=I do not want beer.',
+ 'Yo [quiero/quiere/quieres] café.=I want coffee.|¿Tú [quieres/quiero/quiere] té?=Do you want tea?'),
+L('2.2','Food','🌮','Meals and the verb to eat.','To eat is <b>comer</b>: yo <b>como</b>, tú <b>comes</b>, él or ella <b>come</b>. The ending tells you who is eating.',
+ 'el pan=the bread|el queso=the cheese|la manzana=the apple|el pollo=the chicken|el arroz=the rice|la carne=the meat',
+ 'Como pan y queso.=I eat bread and cheese.|Él come carne.=He eats meat.|¿Comes pollo?=Do you eat chicken?|No como carne.=I do not eat meat.|La niña come una manzana.=The girl eats an apple.',
+ 'Él [come/como/comes] arroz.=He eats rice.|Yo no [como/come/comes] carne.=I do not eat meat.'),
+L('2.3','At a restaurant','🍽️','Order and pay.','<b>Quisiera</b> means I would like. It is softer and more polite than quiero, so use it with waiters.',
+ 'la mesa=the table|la cuenta=the check|el menú=the menu|la comida=the food|¿cuánto cuesta?=how much does it cost?|quisiera=I would like',
+ 'Una mesa para dos, por favor.=A table for two, please.|La cuenta, por favor.=The check, please.|Quisiera el pollo.=I would like the chicken.|¿Cuánto cuesta el café?=How much does the coffee cost?|La comida es muy buena.=The food is very good.',
+ 'La [cuenta/mesa/leche], por favor.=The check, please.|¿Cuánto [cuesta/quiero/come] el menú?=How much does the menu cost?'),
+L('2.4','How it tastes','🌶️','Hot, cold, spicy, with, without.','Describing words match the noun: el café <b>frío</b>, la leche <b>fría</b>. Words ending in <b>-e</b>, like caliente and picante, stay the same for both.',
+ 'con=with|sin=without|caliente=hot|frío=cold|delicioso=delicious|picante=spicy',
+ 'Un café con leche.=A coffee with milk.|Quiero un taco sin queso.=I want a taco without cheese.|El café está caliente.=The coffee is hot.|La comida es deliciosa.=The food is delicious.|No es muy picante.=It is not very spicy.',
+ 'Quiero café [sin/con/muy] leche.=I want coffee without milk.|La leche está [fría/frío/fríos].=The milk is cold.'),
+L('2.5','Numbers 1 to 10','🔢','Count and order amounts.','<b>Uno</b> changes before a noun: <b>un</b> café, <b>una</b> manzana. The other numbers never change. Most plurals just add <b>-s</b>: dos tacos.',
+ 'uno=one|dos=two|tres=three|cuatro=four|cinco=five|seis=six|siete=seven|ocho=eight|nueve=nine|diez=ten',
+ 'Quiero dos tacos.=I want two tacos.|Tengo tres amigos.=I have three friends.|Son diez dólares.=It is ten dollars.|Una mesa para cuatro.=A table for four.|Quiero cinco manzanas.=I want five apples.',
+ 'Quiero [un/uno/una] café.=I want one coffee.|Quiero [una/un/uno] manzana.=I want one apple.'),RV(2)]},
+{title:'Daily life',sub:'Family, home, present-tense verbs',color:'#1c7ed6',dark:'#1562a8',lessons:[
+L('3.1','Family','👨‍👩‍👧','Your people, and my and your.','<b>Mi</b> is my and <b>tu</b> is your. Add -s for more than one: <b>mis</b> hermanos. To have is <b>tener</b>: <b>tengo, tienes, tiene</b>.',
+ 'la madre=the mother|el padre=the father|el hermano=the brother|la hermana=the sister|el hijo=the son|la hija=the daughter',
+ 'Mi madre es de México.=My mother is from Mexico.|Tengo dos hermanos.=I have two brothers.|¿Tienes hijos?=Do you have children?|Tu hermana es mi amiga.=Your sister is my friend.|Mi padre vive en la ciudad.=My father lives in the city.',
+ '[Mis/Mi/Me] hermanos viven aquí.=My brothers live here.|Ella [tiene/tengo/tienes] un hijo.=She has a son.'),
+L('3.2','At home','🏠','Rooms, big and small.','Use <b>es</b> for what something is like: la casa <b>es</b> grande. Use <b>está</b> for where it is: el baño <b>está</b> aquí.',
+ 'la casa=the house|la cocina=the kitchen|el baño=the bathroom|la cama=the bed|la puerta=the door|grande=big|pequeño=small',
+ '¿Dónde está el baño?=Where is the bathroom?|La casa es grande.=The house is big.|Mi madre está en la cocina.=My mother is in the kitchen.|La cama es pequeña.=The bed is small.|La puerta está en la cocina.=The door is in the kitchen.',
+ 'El baño [está/es/estoy] en la casa.=The bathroom is in the house.|La casa [es/está/son] grande.=The house is big.'),
+L('3.3','Verbs with -ar','🗣️','Speak, work, study, listen.','Drop <b>-ar</b> and add the ending: habl<b>o</b> (I), habl<b>as</b> (you), habl<b>a</b> (he, she), habl<b>amos</b> (we), habl<b>an</b> (they). This works for most -ar verbs.',
+ 'hablar=to speak|trabajar=to work|estudiar=to study|escuchar=to listen to|la música=the music|un poco=a little',
+ 'Hablo un poco de español.=I speak a little Spanish.|¿Hablas inglés?=Do you speak English?|Trabajo en la ciudad.=I work in the city.|Ella estudia español.=She studies Spanish.|Escuchamos música.=We listen to music.',
+ 'Nosotros [hablamos/hablan/hablo] español.=We speak Spanish.|Ellos [trabajan/trabaja/trabajas] en casa.=They work at home.'),
+L('3.4','Verbs with -er and -ir','📖','Drink, read, write, live.','For <b>-er</b>: beb<b>o</b>, beb<b>es</b>, beb<b>e</b>, beb<b>emos</b>, beb<b>en</b>. For <b>-ir</b> only "we" changes: viv<b>imos</b>.',
+ 'beber=to drink|leer=to read|escribir=to write|vivir=to live|aprender=to learn|el libro=the book',
+ 'Leo un libro.=I read a book.|Bebemos agua.=We drink water.|Aprendo español.=I learn Spanish.|¿Dónde vives?=Where do you live?|Ella escribe un libro.=She writes a book.',
+ 'Nosotros [vivimos/viven/vivo] en Los Ángeles.=We live in Los Angeles.|Ellos [leen/lee/leo] un libro.=They read a book.'),
+L('3.5','Time of day','⏰','Today, tomorrow, what time.','For the time, say <b>son las</b> plus the number: son las tres. Only one o\'clock is <b>es la una</b>. <b>Mañana</b> means tomorrow, but <b>la mañana</b> is the morning.',
+ 'la mañana=the morning|la tarde=the afternoon|la noche=the night|hoy=today|mañana=tomorrow|ahora=now',
+ 'Trabajo por la noche.=I work at night.=Por la noche trabajo|Hoy estoy cansado.=Today I am tired.|Mañana no trabajo.=Tomorrow I do not work.|Son las tres de la tarde.=It is three in the afternoon.|Ahora estudio español.=Now I study Spanish.',
+ '[Son/Es/Está] las dos.=It is two o\'clock.|[Es/Son/Están] la una.=It is one o\'clock.'),RV(3)]},
+{title:'Getting around',sub:'Places, directions, shopping, help',color:'#9c36b5',dark:'#7a2a8e',lessons:[
+L('4.1','Places','🏖️','Say where you are going.','To go is <b>ir</b>: yo <b>voy</b>, tú <b>vas</b>, él or ella <b>va</b>, nosotros <b>vamos</b>, ellos <b>van</b>. Add <b>a</b> for to. A + el joins into <b>al</b>: voy al hotel.',
+ 'la tienda=the store|el banco=the bank|el hotel=the hotel|la playa=the beach|el aeropuerto=the airport|la calle=the street',
+ 'Voy a la playa.=I am going to the beach.|¿Dónde está el banco?=Where is the bank?|Vamos al aeropuerto.=We are going to the airport.|El hotel está en esta calle.=The hotel is on this street.|Ella va a la tienda.=She is going to the store.',
+ 'Voy [al/a la/a el] hotel.=I am going to the hotel.|Nosotros [vamos/van/voy] a la playa.=We are going to the beach.'),
+L('4.2','Directions','🧭','Left, right, near, far.','Watch this pair: <b>a la derecha</b> is to the right, but <b>derecho</b> is straight ahead. Location always uses <b>está</b>.',
+ 'a la derecha=to the right|a la izquierda=to the left|derecho=straight ahead|cerca=near|lejos=far|aquí=here',
+ 'El banco está a la derecha.=The bank is to the right.|La tienda está a la izquierda.=The store is to the left.|¿Está lejos?=Is it far?|El hotel está cerca de aquí.=The hotel is near here.|Siga derecho, por favor.=Go straight, please.',
+ 'Está a la [derecha/derecho/cerca].=It is to the right.|Está [cerca/lejos/aquí] de la playa.=It is near the beach.'),
+L('4.3','Transport','🚌','Cars, buses, trains, tickets.','Use <b>en</b> for how you travel: en carro, en tren. Use <b>a las</b> for what time something happens: sale a las ocho.',
+ 'el carro=the car|el autobús=the bus|el tren=the train|el avión=the plane|el boleto=the ticket|la estación=the station',
+ 'Voy en autobús.=I am going by bus.|El tren sale a las ocho.=The train leaves at eight.|Quiero dos boletos.=I want two tickets.|¿Dónde está la estación?=Where is the station?|Mi carro es pequeño.=My car is small.',
+ 'Voy [en/a/de] tren.=I am going by train.|El avión [sale/salgo/salen] a las seis.=The plane leaves at six.'),
+L('4.4','Shopping','🛍️','Prices, sizes, this and these.','This is <b>este</b> (masculine) or <b>esta</b> (feminine). These is <b>estos</b> or <b>estas</b>. For more than one thing, ask <b>¿cuánto cuestan?</b>',
+ 'la camisa=the shirt|los zapatos=the shoes|caro=expensive|barato=cheap|comprar=to buy|la talla=the size|más=more',
+ 'Esta camisa es cara.=This shirt is expensive.|¿Cuánto cuestan los zapatos?=How much do the shoes cost?|Quiero comprar una camisa.=I want to buy a shirt.|Es muy barato.=It is very cheap.|¿Tiene una talla más grande?=Do you have a bigger size?',
+ '[Estos/Este/Esta] zapatos son caros.=These shoes are expensive.|[Esta/Este/Estos] camisa es barata.=This shirt is cheap.'),
+L('4.5','Getting help','🆘','Phrases for when you are stuck.','Use <b>tú</b> with friends and <b>usted</b> with strangers or to show respect. Usted takes the he/she form: tú hablas, but usted <b>habla</b>.',
+ 'la ayuda=the help|no entiendo=I do not understand|más despacio=more slowly|¿habla inglés?=do you speak English? (polite)|necesito=I need|el médico=the doctor',
+ 'No entiendo.=I do not understand.|Más despacio, por favor.=More slowly, please.|Necesito ayuda.=I need help.|¿Habla usted inglés?=Do you speak English?=Usted habla inglés|Necesito un médico.=I need a doctor.',
+ '[Necesito/Necesita/Necesitas] ayuda.=I need help.|¿Puede hablar más [despacio/derecho/lejos]?=Can you speak more slowly?'),RV(4)]},
+{title:'All about you',sub:'Likes, music, days, feelings',color:'#e64980',dark:'#b83766',lessons:[
+L('5.1','Likes','❤️','I like it, I like them.','<b>Me gusta</b> really means "it pleases me". So one thing takes <b>gusta</b> and several take <b>gustan</b>: me gusta el café, me gustan los perros. With an action, use gusta.',
+ 'me gusta=I like (one thing)|me gustan=I like (several things)|te gusta=you like|bailar=to dance|cantar=to sing|el perro=the dog',
+ 'Me gusta la música.=I like music.|Me gustan los perros.=I like dogs.|¿Te gusta bailar?=Do you like to dance?|No me gusta el café.=I do not like coffee.|Me gusta cantar.=I like to sing.',
+ 'Me [gustan/gusta/gusto] los tacos.=I like tacos.|Me [gusta/gustan/gustas] la playa.=I like the beach.'),
+L('5.2','Music','🎸','Talk about playing bass.','<b>Tocar</b> is to play an instrument. <b>Jugar</b> is to play a game or sport. Your instrument is <b>el bajo</b>. For jobs, skip the "a": soy músico.',
+ 'el bajo=the bass|la guitarra=the guitar|la canción=the song|tocar=to play (music)|el músico=the musician|el trabajo=the job',
+ 'Toco el bajo.=I play the bass.|Soy músico.=I am a musician.|Me gusta esta canción.=I like this song.|¿Tocas la guitarra?=Do you play the guitar?|Toco el bajo todos los días.=I play the bass every day.=Todos los días toco el bajo=Every day I play the bass',
+ 'Yo [toco/toca/juego] el bajo.=I play the bass.|Ella [toca/toco/juega] la guitarra.=She plays the guitar.'),
+L('5.3','Days of the week','📅','Plan your week.','<b>El lunes</b> means on Monday. <b>Los lunes</b> means on Mondays, every week. Days are not capitalized in Spanish.',
+ 'lunes=Monday|martes=Tuesday|miércoles=Wednesday|jueves=Thursday|viernes=Friday|sábado=Saturday|domingo=Sunday',
+ 'Hoy es lunes.=Today is Monday.|Trabajo los viernes.=I work on Fridays.=Los viernes trabajo=On Fridays I work|El sábado voy a la playa.=On Saturday I am going to the beach.=Voy a la playa el sábado=I am going to the beach on Saturday|No trabajo el domingo.=I do not work on Sunday.=El domingo no trabajo=On Sunday I do not work|Mañana es martes.=Tomorrow is Tuesday.',
+ 'Trabajo [los/el/las] lunes.=I work on Mondays.|[El/Los/La] viernes voy a la playa.=On Friday I am going to the beach.'),
+L('5.4','Describe people','🧍','Tall, young, nice.','Describing words match in gender and number: alt<b>o</b>, alt<b>a</b>, alt<b>os</b>, alt<b>as</b>. They usually come after the noun: una canción <b>bonita</b>.',
+ 'alto=tall|bajo=short|joven=young|viejo=old|bonito=pretty|simpático=nice',
+ 'Mi hermano es alto.=My brother is tall.|Ella es muy simpática.=She is very nice.|Mi carro es viejo.=My car is old.|Los niños son jóvenes.=The children are young.|Es una canción bonita.=It is a pretty song.',
+ 'Mi hermana es [alta/alto/altos].=My sister is tall.|Mis amigos son [simpáticos/simpático/simpática].=My friends are nice.'),
+L('5.5','Hungry, cold, sleepy','🥱','Things you "have" in Spanish.','In Spanish you <b>have</b> hunger, thirst, cold and sleep: <b>tengo</b> hambre. <b>Tengo que</b> plus a verb means I have to.',
+ 'tengo hambre=I am hungry|tengo sed=I am thirsty|tengo frío=I am cold|tengo calor=I am hot|tengo sueño=I am sleepy|tengo que=I have to',
+ 'Tengo mucha hambre.=I am very hungry.|¿Tienes sed?=Are you thirsty?|Tengo que trabajar.=I have to work.|Ella tiene sueño.=She is sleepy.|No tengo frío.=I am not cold.',
+ '[Tengo/Estoy/Soy] hambre.=I am hungry.|Tengo [que/de/a] estudiar.=I have to study.'),RV(5)]},
+{title:'Plans and the past',sub:'Going to, can, and what happened',color:'#0c8599',dark:'#096877',lessons:[
+L('6.1','Going to','🎬','The easy future.','For plans, use <b>ir + a + verb</b>: <b>voy a</b> cocinar, I am going to cook. Only the first verb changes: vas a, va a, vamos a, van a.',
+ 'voy a=I am going to|ver=to see|viajar=to travel|cocinar=to cook|la película=the movie|esta noche=tonight',
+ 'Voy a cocinar esta noche.=I am going to cook tonight.=Esta noche voy a cocinar|Vamos a ver una película.=We are going to see a movie.|¿Vas a viajar?=Are you going to travel?|Ella va a estudiar mañana.=She is going to study tomorrow.|No voy a trabajar hoy.=I am not going to work today.',
+ 'Voy [a/de/en] cocinar.=I am going to cook.|Ellos [van/va/vamos] a viajar.=They are going to travel.'),
+L('6.2','Can, want, should','💪','Two verbs together.','When two verbs meet, change only the first: <b>puedo</b> dormir, <b>quiero</b> salir, <b>debo</b> estudiar. The second keeps its -ar, -er or -ir.',
+ 'puedo=I can|puedes=you can|debo=I should|salir=to go out|dormir=to sleep|esperar=to wait',
+ 'No puedo dormir.=I cannot sleep.|¿Puedes esperar?=Can you wait?|Quiero salir esta noche.=I want to go out tonight.=Esta noche quiero salir|Debo estudiar más.=I should study more.|¿Puedo ver el menú?=Can I see the menu?',
+ 'Quiero [dormir/duermo/duerme].=I want to sleep.|¿[Puedes/Puedo/Poder] esperar?=Can you wait?'),
+L('6.3','Past: -ar verbs','⏪','I spoke, I worked, I bought.','Finished actions in the past, for -ar verbs: habl<b>é</b> (I), habl<b>aste</b> (you), habl<b>ó</b> (he, she), habl<b>amos</b> (we), habl<b>aron</b> (they). The accent matters: hablo is I speak, habló is he spoke.',
+ 'hablé=I spoke|trabajé=I worked|compré=I bought|ayer=yesterday|anoche=last night|la semana pasada=last week',
+ 'Ayer trabajé.=Yesterday I worked.|Compré una camisa.=I bought a shirt.|Hablé con mi madre anoche.=I spoke with my mother last night.==Last night I spoke with my mother|¿Trabajaste ayer?=Did you work yesterday?|Ella compró un carro la semana pasada.=She bought a car last week.=La semana pasada ella compró un carro=Last week she bought a car',
+ 'Ayer [compré/compro/compra] zapatos.=Yesterday I bought shoes.|Él [habló/hablé/hablaste] con Ana.=He spoke with Ana.'),
+L('6.4','Past: -er and -ir verbs','🍕','I ate, I drank, I went out.','Both groups share one set: com<b>í</b> (I), com<b>iste</b> (you), com<b>ió</b> (he, she), com<b>imos</b> (we), com<b>ieron</b> (they).',
+ 'comí=I ate|bebí=I drank|salí=I went out|viví=I lived|aprendí=I learned|mucho=a lot',
+ 'Comí mucho ayer.=I ate a lot yesterday.|Bebimos café.=We drank coffee.|¿Saliste anoche?=Did you go out last night?|Viví en México.=I lived in Mexico.|Aprendí una canción.=I learned a song.',
+ 'Yo [comí/comió/como] tacos ayer.=I ate tacos yesterday.|Ella [salió/salí/sale] anoche.=She went out last night.'),
+L('6.5','Past: the odd ones','🃏','Went, did, had, saw.','The most common verbs are irregular, so learn them whole. <b>Fui</b> is both I went and I was. <b>Fue</b> is he, she or it went, or was. The sentence tells you which.',
+ 'fui=I went|hice=I made|tuve=I had|vi=I saw|la cena=the dinner|¿adónde fuiste?=where did you go?',
+ 'Fui a la playa ayer.=I went to the beach yesterday.|Hice la cena.=I made the dinner.|Tuve que trabajar.=I had to work.|Vi una película.=I saw a movie.|¿Adónde fuiste?=Where did you go?',
+ 'Ayer [fui/voy/fue] a la tienda.=Yesterday I went to the store.|Ella [fue/fui/va] a México ayer.=She went to Mexico yesterday.'),RV(6)]},
+{title:'Real conversations',sub:'Questions, plans, opinions',color:'#f08c00',dark:'#bd6e00',lessons:[
+L('7.1','Question words','❓','What, who, when, why.','Question words carry an accent: <b>qué, quién, cuándo, dónde</b>. Watch this pair: <b>¿por qué?</b> (two words) asks why, and <b>porque</b> (one word) means because.',
+ 'qué=what|quién=who|cuándo=when|por qué=why|porque=because|cuál=which',
+ '¿Qué quieres comer?=What do you want to eat?|¿Quién es ella?=Who is she?|¿Cuándo sale el tren?=When does the train leave?|¿Por qué estudias español?=Why do you study Spanish?|Porque me gusta.=Because I like it.',
+ '¿[Cuándo/Quién/Cuál] vas a México?=When are you going to Mexico?|¿[Quién/Qué/Cuándo] es tu amigo?=Who is your friend?'),
+L('7.2','Weather','☀️','Small talk that always works.','Weather uses <b>hace</b>: <b>hace calor</b>, it is hot. For yourself use tengo: <b>tengo calor</b>, I am hot.',
+ 'hace calor=it is hot|hace frío=it is cold|llueve=it rains|el sol=the sun|el clima=the weather|la lluvia=the rain',
+ 'Hoy hace calor.=Today it is hot.|Hace mucho frío.=It is very cold.|Llueve mucho aquí.=It rains a lot here.=Aquí llueve mucho|¿Qué tiempo hace?=What is the weather like?|Me gusta el sol.=I like the sun.',
+ 'Hoy [hace/es/tiene] frío.=Today it is cold.|Hace [mucho/muy/muchos] calor.=It is very hot.'),
+L('7.3','Making plans','🤝','Invite, accept, say sorry.','<b>Nos vemos</b> is literally "we see each other". People say it all the time for see you later. <b>Vamos</b> means both we go and let us go.',
+ '¿quieres ir?=do you want to go?|claro=of course|lo siento=I am sorry|tal vez=maybe|nos vemos=see you|juntos=together',
+ '¿Quieres ir a la playa?=Do you want to go to the beach?|Vamos juntos.=We go together.|Lo siento, no puedo.=I am sorry, I cannot.|Tal vez mañana.=Maybe tomorrow.|Nos vemos el viernes.=See you on Friday.',
+ 'Lo [siento/siente/sentir], no puedo.=I am sorry, I cannot.|[Nos/Me/Te] vemos mañana.=See you tomorrow.'),
+L('7.4','It, him, her','👉','Short words that go before the verb.','<b>Lo</b> replaces a masculine thing and <b>la</b> a feminine one. They go <b>before</b> the verb: lo quiero, I want it. With no: <b>no lo</b> quiero.',
+ 'lo tengo=I have it|lo veo=I see it|te llamo=I will call you|te quiero=I love you|dime=tell me|ayudar=to help',
+ 'Lo quiero.=I want it.|No lo tengo.=I do not have it.|¿Me puedes ayudar?=Can you help me?|Te llamo mañana.=I will call you tomorrow.|La veo todos los días.=I see her every day.=Todos los días la veo=Every day I see her',
+ '¿El café? [Lo/La/Los] quiero.=The coffee? I want it.|¿La camisa? [La/Lo/Las] compré.=The shirt? I bought it.'),
+L('7.5','Opinions','💬','Agree, disagree, explain.','<b>Creo que</b> means I think that. English often drops "that", but Spanish always keeps <b>que</b>. <b>Creo que sí</b> is I think so.',
+ 'creo que=I think that|es verdad=it is true|tienes razón=you are right|importante=important|fácil=easy|difícil=difficult',
+ 'Creo que es difícil.=I think that it is difficult.|Tienes razón.=You are right.|No es verdad.=It is not true.|El español es fácil.=Spanish is easy.|Es muy importante.=It is very important.',
+ 'Yo [creo/crees/cree] que sí.=I think so.|Tú [tienes/eres/estás] razón.=You are right.'),RV(7)]},
+{title:'Level up',sub:'Routines, comparing, telling stories',color:'#5f3dc4',dark:'#482d99',lessons:[
+L('8.1','Daily routine','🛏️','Get up, shower, go to bed.','Verbs you do to yourself add a small word: <b>me</b> levanto (I), <b>te</b> levantas (you), <b>se</b> levanta (he, she), <b>nos</b> levantamos (we).',
+ 'me levanto=I get up|me ducho=I shower|me acuesto=I go to bed|temprano=early|tarde=late|todos los días=every day',
+ 'Me levanto a las siete.=I get up at seven.|Me acuesto tarde.=I go to bed late.|¿A qué hora te levantas?=What time do you get up?|Me ducho por la mañana.=I shower in the morning.=Por la mañana me ducho|Ella se levanta temprano.=She gets up early.',
+ 'Yo [me/te/se] levanto temprano.=I get up early.|Ella [se/me/te] acuesta tarde.=She goes to bed late.'),
+L('8.2','Bigger numbers','💯','Prices, ages, 11 to 100.','Age uses <b>tener</b>: <b>tengo</b> treinta años, literally I have thirty years. From 31, join with <b>y</b>: treinta y uno. For half past, add <b>y media</b>.',
+ 'once=eleven|doce=twelve|quince=fifteen|veinte=twenty|treinta=thirty|cincuenta=fifty|cien=one hundred',
+ 'Cuesta veinte dólares.=It costs twenty dollars.|Tengo treinta años.=I am thirty years old.|Son las once y media.=It is eleven thirty.|Quiero quince boletos.=I want fifteen tickets.|Cuesta cien pesos.=It costs one hundred pesos.',
+ '[Tengo/Soy/Estoy] veinte años.=I am twenty years old.|Son [cincuenta/quince/cien] dólares.=It is fifty dollars.'),
+L('8.3','Comparing','⚖️','Better, worse, more, less.','More than is <b>más … que</b> and less than is <b>menos … que</b>: más alto que. Two words break the pattern: <b>mejor</b> (better) and <b>peor</b> (worse).',
+ 'más que=more than|menos que=less than|mejor=better|peor=worse|mayor=older|el restaurante=the restaurant',
+ 'Soy más alto que mi hermano.=I am taller than my brother.|Este café es mejor.=This coffee is better.|Mi hermana es mayor que yo.=My sister is older than me.|Es el mejor restaurante.=It is the best restaurant.|El tren es menos caro que el avión.=The train is less expensive than the plane.',
+ 'Mi casa es más grande [que/de/como] tu casa.=My house is bigger than your house.|Esta canción es [mejor/más/bien].=This song is better.'),
+L('8.4','How things used to be','📼','Used to, was, when I was a kid.','For how things <b>used to be</b>, -ar verbs take <b>-aba</b>: tocaba, jugaba. The -er and -ir verbs take <b>-ía</b>: tenía, vivía. Compare: ayer comí (once), siempre comía (a habit).',
+ 'era=I was|tenía=I used to have|vivía=I used to live|cuando=when|siempre=always|antes=before',
+ 'Vivía en una casa pequeña.=I used to live in a small house.|Cuando era niño, tenía un perro.=When I was a boy, I had a dog.=Tenía un perro cuando era niño=I had a dog when I was a boy|¿Dónde vivías antes?=Where did you live before?|Mi padre tocaba la guitarra.=My father used to play the guitar.|Siempre comía pan.=I always used to eat bread.',
+ 'Cuando [era/soy/es] niño, vivía aquí.=When I was a boy, I lived here.|Antes yo [tenía/tengo/tenías] un perro.=Before, I used to have a dog.'),
+L('8.5','Tell a story','📚','Link your sentences together.','Linking words make you sound fluent fast: <b>primero</b> (first), <b>después</b> (then), <b>pero</b> (but), <b>por eso</b> (that is why). Try three in a row about your day.',
+ 'primero=first|después=then|también=also|pero=but|por eso=that is why|nunca=never',
+ 'Primero comemos, después salimos.=First we eat, then we go out.|Me gusta, pero es caro.=I like it, but it is expensive.|Yo también quiero ir.=I also want to go.=Yo quiero ir también=I want to go also|Llueve, por eso estoy aquí.=It is raining, that is why I am here.|Nunca como carne.=I never eat meat.',
+ 'Quiero ir, [pero/también/nunca] no puedo.=I want to go, but I cannot.|[Nunca/También/Primero] bebo café.=I never drink coffee.'),RV(8,'🏆')]}
+];
+
+const BASS_ALL=UNITS.flatMap(u=>u.lessons),ES_ALL=ES_UNITS.flatMap(u=>u.lessons),ALL=BASS_ALL.concat(ES_ALL);
+const isES=()=>S.course==='es',CU=()=>isES()?ES_UNITS:UNITS,CA=()=>isES()?ES_ALL:BASS_ALL,exOf=l=>l.ex?l.ex():exES(l);
+const byId=id=>ALL.find(l=>l.id===id);
 function makeEx(l){
+  if(l.intro)return [teach(l.intro,'think'),...l.q];
   if(l.sr)return [teach('Smart Review: a mix of questions from lessons that are due. Pulling answers from memory is what makes them stick. 🧠','think'),...l.q];
-  if(l.review){const pool=l.review.flatMap(id=>byId(id).ex()).filter(e=>e.k!=='teach');
-    return [teach('Review time! Let\'s see what stuck. 💪','cheer'),...shuffle(pool).slice(0,10)]}
-  return l.ex();
+  if(l.review){const pool=l.review.flatMap(id=>exOf(byId(id))).filter(e=>e.k!=='teach');
+    return [teach('Review time! Let\'s see what stuck. 💪','cheer'),...shuffle(pool).slice(0,l.es?15:l.id==='11.5'?16:10)]}
+  return exOf(l);
 }
 const xpFor=l=>l.sr?12:l.review?15:10;
 
@@ -509,9 +885,9 @@ function srUpdate(id,bad){
   e.d=addDays(SR_DAYS[e.b]);
 }
 const lessonById=id=>byId(id)||allSongLessons().find(l=>l.id===id);
-const doneLessons=()=>ALL.concat(allSongLessons()).filter(l=>S.done[l.id]);
-function dueList(){const t=ymd();return Object.keys(S.sr).filter(id=>S.done[id]&&S.sr[id].d<=t).sort((a,b)=>S.sr[a].d<S.sr[b].d?-1:1).map(lessonById).filter(Boolean)}
-const exercisesOf=l=>l.review?l.review.flatMap(id=>byId(id).ex()):l.ex();
+const doneLessons=()=>(isES()?ES_ALL:BASS_ALL.concat(allSongLessons())).filter(l=>S.done[l.id]);
+function dueList(){const t=ymd();return Object.keys(S.sr).filter(id=>S.done[id]&&S.sr[id].d<=t&&/^es/.test(id)===isES()).sort((a,b)=>S.sr[a].d<S.sr[b].d?-1:1).map(lessonById).filter(Boolean)}
+const exercisesOf=l=>l.review?l.review.flatMap(id=>exOf(byId(id))):exOf(l);
 function startReview(force){
   let list=dueList().slice(0,4);
   if(!list.length){
@@ -521,8 +897,105 @@ function startReview(force){
   }
   const per=list.length>3?3:4;
   const pool=list.flatMap(l=>shuffle(exercisesOf(l).filter(e=>e.k!=='teach'&&e.k!=='rhythm')).slice(0,per).map(e=>Object.assign(e,{src:l.id})));
-  startLesson({id:'sr',sr:true,t:'Smart Review',home:'learn',q:shuffle(pool).slice(0,12)});
+  startLesson({id:'sr',sr:true,es:isES()?1:0,t:'Smart Review',home:'learn',q:shuffle(pool).slice(0,12)});
 }
+
+/* ============ Spanish engine ============ */
+let ESV=null;
+function esVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^es/i.test(x.lang));const r=x=>/MX/i.test(x.lang)?0:/US|419/i.test(x.lang)?1:/ES/.test(x.lang)?3:2;ESV=v.sort((a,b)=>r(a)-r(b))[0]||null}catch(e){}return ESV}
+try{esVoice();speechSynthesis.onvoiceschanged=esVoice}catch(e){}
+function say(t,slow){try{const y=speechSynthesis,u=new SpeechSynthesisUtterance(t.replace(/\//g,', '));const v=ESV||esVoice();if(v)u.voice=v;u.lang=v?v.lang:'es-MX';u.rate=slow?.55:.9;if(y.speaking||y.pending)y.cancel();say.u=u;y.speak(u)}catch(e){}}
+const spkHTML='<div class="spks"><button class="spk" id="spk" aria-label="Play">🔊</button><button class="spk sl" id="spkS" aria-label="Play slowly">🐢</button></div>';
+const bindSpk=t=>{const a=$('#spk'),b=$('#spkS');if(a)a.onclick=()=>say(t);if(b)b.onclick=()=>say(t,1)};
+const deacc=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+const toks=t=>t.replace(/[¿?¡!.,:;"]/g,'').split(/\s+/).filter(Boolean);
+const PROPER=new Set("I Ana Luis Mexico México United States Estados Unidos Los Angeles Ángeles Spanish English Monday Tuesday Wednesday Thursday Friday Saturday Sunday Mondays Fridays".split(' '));
+const bankToks=t=>toks(t).map((w,i)=>i===0&&!PROPER.has(w)?w[0].toLowerCase()+w.slice(1):w);
+const FLOAT=['por favor','please','esta noche','tonight','hoy','today','mañana','tomorrow','ayer','yesterday','anoche','last night','ahora','now'];
+/* same meaning, different word order or a dropped yo/tú/nosotros, counts as right */
+function canon(t){let s=toks(t).join(' ').toLowerCase(),tail=[],go=true;
+  while(go){go=false;for(const p of FLOAT){if(s.startsWith(p+' ')){s=s.slice(p.length+1);tail.push(p);go=true}else if(s.endsWith(' '+p)){s=s.slice(0,-p.length-1);tail.push(p);go=true}}}
+  return s.replace(/^(yo|tú|nosotros) /,'')+'|'+tail.sort().join(',')}
+const NOBANK=new Set("yo tú él ella ellos nosotros usted un una a an the i you he she we they it is am are do does".split(' '));
+const stem=w=>w.toLowerCase().replace(/(os|as|o|a|s)$/,'');
+function extras(ans,all,n){const have=new Set(ans.map(w=>w.toLowerCase())),st=new Set(ans.map(stem)),out=[];
+  for(const w of shuffle([...new Set(all)])){const k=w.toLowerCase();if(have.has(k)||NOBANK.has(k)||st.has(stem(w))||FLOAT.includes(k))continue;have.add(k);out.push(w);if(out.length>=n)break}return out}
+const esBase=()=>ES_ALL.filter(l=>!l.review);
+function bankQ(l,s,mode){                                     // mode: 'es' write Spanish, 'en' write English, 'hear' type what you hear
+  const c=mode==='en'?1:0,tgt=s[c],alt=(c?s[3]:s[2])||'',ans=bankToks(tgt),pool=l.s.filter(x=>x!==s).flatMap(x=>bankToks(x[c]));
+  return {k:'bank',mode,q:mode==='es'?'Write this in Spanish':mode==='en'?'Write this in English':'Tap what you hear',show:mode==='es'?s[1]:mode==='en'?s[0]:'',es:s[0],en:s[1],right:tgt,ok:[tgt,alt].filter(Boolean),words:shuffle([...ans,...extras(ans,pool,ans.length>5?3:2)]),say:s[0]}}
+const optsFor=(l,w,i)=>{const seen=new Set([w[i].toLowerCase(),]),dk=new Set([deacc(w[0])]),out=[],ls=esBase(),at=ls.indexOf(l),near=at>0?ls[at-1].w:ls[1].w;
+  for(const x of [...shuffle(l.w),...shuffle(near)]){if(seen.has(x[i].toLowerCase())||dk.has(deacc(x[0]))||x[1].split(' (')[0]===w[1].split(' (')[0])continue;seen.add(x[i].toLowerCase());dk.add(deacc(x[0]));out.push(x[i]);if(out.length===3)break}return out};
+const wEn=(l,w)=>mc(`What does <b class="es">${w[0]}</b> mean?`,w[1],optsFor(l,w,1),`${w[0]} = ${w[1]}`,{tts:w[0],w:w[0]});
+const wEs=(l,w)=>mc(`How do you say "${w[1]}"?`,w[0],optsFor(l,w,0),`${w[0]} = ${w[1]}`,{sayOpt:1,say:w[0],w:w[0]});
+const wHear=(l,w)=>mc('What do you hear?',w[0],optsFor(l,w,0),`${w[0]} = ${w[1]}`,{tts:w[0],hear:1,w:w[0]});
+function fillQ(f){const m=/\[(.+?)\]/.exec(f[0]),o=m[1].split('/'),full=f[0].replace(m[0],o[0]);
+  return mc(`<span class="fl">Fill in the blank</span>${f[0].replace(m[0],'<u>&emsp;&emsp;&emsp;</u>')}<small class="tr">${f[1]}</small>`,o[0],o.slice(1),full,{say:full})}
+const ART=/^(el|la|los|las) /;
+const spellable=w=>{const b=w[0].replace(ART,'');return /^[a-záéíóúñü]{3,9}$/.test(b)};
+const spellQ=w=>({k:'spell',en:w[1],art:(ART.exec(w[0])||[''])[0],word:w[0].replace(ART,''),say:w[0],w:w[0]});
+const pairQ=(ws)=>match('Match the pairs',shuffle(ws).slice(0,5).map(w=>[w[0],w[1]]));
+function exES(l){
+  const h=Math.ceil(l.w.length/2),A=l.w.slice(0,h),B=l.w.slice(h),kinds=shuffle([wEn,wEs,wHear]),s=shuffle(l.s),f=shuffle(l.f),sp=shuffle(l.w.filter(spellable));let n=0;
+  const ask=w=>kinds[n++%3](l,w),out=[teach(l.tip,'think'),{k:'teach',words:A},...shuffle(A).map(ask),bankQ(l,s[0],'en'),{k:'teach',words:B},...shuffle(B).map(ask),{...pairQ(l.w),es:1},fillQ(f[0]),bankQ(l,s[1],'es'),bankQ(l,s[2],'hear')];
+  if(sp[0])out.push(spellQ(sp[0]));
+  out.push(fillQ(f[1]),bankQ(l,s[3],'es'));if(s[4])out.push(bankQ(l,s[4],'en'));
+  out.push({k:'teach',shadow:pick(l.s)});return out}
+/* renderers */
+function rBank(ex,b){
+  R.ans=[];const hear=ex.mode==='hear';let reveal=false;
+  const draw=()=>{b.innerHTML=`<h1 class="q">${ex.q}</h1>${hear?spkHTML:`<div class="say2">${mascot('happy',72)}<div class="bubble sm">${ex.mode==='en'?'<button class="ms" id="spk" aria-label="Play">🔊</button> ':''}${ex.show}</div></div>`}${hear?(reveal?`<p class="hint">${ex.en}</p>`:'<button class="lnk" id="cant">Can\'t listen now</button>'):''}
+    <div class="ans"><div class="chips" id="ac">${R.ans.map(i=>`<button class="chip2 s" data-i="${i}">${ex.words[i]}</button>`).join('')}</div></div><div class="chips" id="bk">${ex.words.map((w,i)=>`<button class="chip2 s ${R.ans.includes(i)?'used':''}" data-i="${i}">${w}</button>`).join('')}</div>`;
+    bindSpk(ex.es);const c=$('#cant');if(c)c.onclick=()=>{reveal=true;draw()};
+    $$('#bk .chip2',b).forEach(x=>x.onclick=()=>{if(R.done)return;const i=+x.dataset.i;R.ans.push(i);if(ex.mode==='es')say(ex.words[i]);else click();setBtn('Check',true);draw()});
+    $$('#ac .chip2',b).forEach(x=>x.onclick=()=>{if(R.done)return;R.ans=R.ans.filter(i=>i!==+x.dataset.i);setBtn('Check',R.ans.length>0);draw()})};
+  setBtn('Check',false);draw();if(ex.mode!=='es')say(ex.es);
+  R.check=()=>{const t=R.ans.map(i=>ex.words[i]).join(' '),flat=x=>toks(x).join(' ').toLowerCase();
+    const ok=hear?flat(t)===flat(ex.right):ex.ok.some(o=>canon(o)===canon(t));return {ok,right:ex.right,okMsg:ex.mode==='en'?ex.right:ex.es+'<br>'+ex.en}};
+}
+function rSpell(ex,b){
+  const L=ex.L||(ex.L=shuffle([...ex.word]));R.ans=[];
+  const draw=()=>{b.innerHTML=`<h1 class="q">Spell it in Spanish</h1><div class="say2">${mascot('think',72)}<div class="bubble sm">${ex.en}</div></div><div class="ans"><div class="chips" id="ac">${ex.art?`<span class="art">${ex.art}</span>`:''}${R.ans.map(i=>`<button class="chip2 s" data-i="${i}">${L[i]}</button>`).join('')}</div></div><div class="chips" id="bk">${L.map((w,i)=>`<button class="chip2 s ${R.ans.includes(i)?'used':''}" data-i="${i}">${w}</button>`).join('')}</div>`;
+    $$('#bk .chip2',b).forEach(x=>x.onclick=()=>{if(R.done)return;R.ans.push(+x.dataset.i);click();setBtn('Check',R.ans.length===L.length);draw()});
+    $$('#ac .chip2',b).forEach(x=>x.onclick=()=>{if(R.done)return;R.ans=R.ans.filter(i=>i!==+x.dataset.i);setBtn('Check',false);draw()})};
+  setBtn('Check',false);draw();
+  R.check=()=>({ok:R.ans.map(i=>L[i]).join('')===ex.word,right:ex.art+ex.word,okMsg:ex.art+ex.word+' = '+ex.en});
+}
+/* practice modes */
+const esDone=()=>esBase().filter(l=>S.done[l.id]);
+const knownWords=()=>{const m=new Map();esDone().forEach(l=>l.w.forEach(w=>{if(!m.has(w[0]))m.set(w[0],{l,w})}));return [...m.values()]};
+const wScore=k=>{const e=S.w[k];return e?e.ok/e.n:null};
+const runDrill=(mk,t,intro,q)=>startLesson({id:'sr',sr:true,es:1,mk,t,intro,fin:t+' done!',home:TAB,q});
+const needOne=()=>{toast('Finish your first Spanish lesson, then this unlocks')};
+function wordDrill(){const k=knownWords();if(!k.length)return needOne();
+  const q=shuffle(k).map(x=>{const s=wScore(x.w[0]);return [Math.random()*(s===null?1.2:.4+(1-s)*3),x]}).sort((a,b)=>b[0]-a[0]).slice(0,15).map(([,x],i)=>i%5===4&&spellable(x.w)?spellQ(x.w):[wEs,wHear,wEn][i%3](x.l,x.w));
+  runDrill('edrill','Word drill','Words you miss come up more often. Try to answer before you look at the choices.',shuffle(q))}
+function listenDrill(){const d=esDone();if(!d.length)return needOne();
+  const q=shuffle(d.flatMap(l=>l.s.map(s=>[l,s]))).slice(0,7).map(([l,s])=>bankQ(l,s,'hear')).concat(shuffle(knownWords()).slice(0,5).map(x=>wHear(x.l,x.w)));
+  runDrill('elis','Listening','Turn your sound up. Tap 🐢 to hear it slowly.',shuffle(q))}
+function sentDrill(){const d=esDone();if(!d.length)return needOne();
+  runDrill('esen','Sentence builder','Build each sentence from memory. Going from English to Spanish is the hard direction, and the one that sticks.',shuffle(d.flatMap(l=>l.s.map(s=>[l,s]))).slice(0,10).map(([l,s])=>bankQ(l,s,'es')))}
+const PER=['yo','tú','él / ella','nosotros','ellos'];
+const VERBS=[['ser','to be','1.2','soy eres es somos son'],['estar','to be (feeling, place)','1.4','estoy estás está estamos están'],['querer','to want','2.1','quiero quieres quiere queremos quieren'],['comer','to eat','2.2','como comes come comemos comen'],['tener','to have','3.1','tengo tienes tiene tenemos tienen'],['hablar','to speak','3.3','hablo hablas habla hablamos hablan'],['trabajar','to work','3.3','trabajo trabajas trabaja trabajamos trabajan'],['estudiar','to study','3.3','estudio estudias estudia estudiamos estudian'],['vivir','to live','3.4','vivo vives vive vivimos viven'],['beber','to drink','3.4','bebo bebes bebe bebemos beben'],['leer','to read','3.4','leo lees lee leemos leen'],['escribir','to write','3.4','escribo escribes escribe escribimos escriben'],['ir','to go','4.1','voy vas va vamos van'],['comprar','to buy','4.4','compro compras compra compramos compran'],['tocar','to play music','5.2','toco tocas toca tocamos tocan'],['poder','can','6.2','puedo puedes puede podemos pueden'],
+ ['hablar','to speak','6.3','hablé hablaste habló hablamos hablaron',1],['trabajar','to work','6.3','trabajé trabajaste trabajó trabajamos trabajaron',1],['comprar','to buy','6.3','compré compraste compró compramos compraron',1],['comer','to eat','6.4','comí comiste comió comimos comieron',1],['vivir','to live','6.4','viví viviste vivió vivimos vivieron',1],['salir','to go out','6.4','salí saliste salió salimos salieron',1],['ir','to go','6.5','fui fuiste fue fuimos fueron',1],['hacer','to do, to make','6.5','hice hiciste hizo hicimos hicieron',1],['tener','to have','6.5','tuve tuviste tuvo tuvimos tuvieron',1]];
+const verbQ=(v,p)=>{const f=v[3].split(' ');return mc(`<span class="fl">${v[4]?'Past':'Present'} tense</span>${PER[p]} <u>&emsp;&emsp;&emsp;</u><small class="tr">${v[0]}: ${v[1]}</small>`,f[p],shuffle(f.filter((_,i)=>i!==p)).slice(0,3),`${PER[p]} ${f[p]}`,{say:f[p]})};
+function verbDrill(){const vs=VERBS.filter(v=>S.done['es'+v[2]]);if(!vs.length){toast('Unlocks after "Your name" in Unit 1');return}
+  const all=shuffle(vs.flatMap(v=>[0,1,2,3,4].map(p=>[v,p])));runDrill('everb','Verb drill','Pick the ending that matches the person. Say it out loud too.',all.slice(0,15).map(([v,p])=>verbQ(v,p)))}
+function openNotes(){openSheet(`<div class="shh"><h3>Grammar notes</h3><button id="shx" aria-label="Close">✕</button></div>${ES_UNITS.map((u,i)=>`<div class="card" style="margin:12px 0;border-color:${u.color}"><h3 style="color:${u.color}">Unit ${i+1}: ${u.title}</h3>${u.lessons.filter(l=>l.tip).map(l=>`<p style="margin:10px 0"><b style="color:var(--ink)">${l.t}.</b> ${l.tip}</p>`).join('')}</div>`).join('')}`,{full:true},()=>{$('#shx').onclick=closeSheet})}
+function renderPracticeES(){
+  const T=(id,i,t,s)=>`<button class="tool" id="${id}"><em>${i}</em><div><b>${t}</b><small>${s}</small></div></button>`;
+  $('#main').innerHTML=`<h1 class="hd">Practice Spanish</h1>${T('pw','⚡','Word drill','15 cards, aimed at the words you miss')}${T('pl','👂','Listening','Tap out what you hear')}${T('ps','🧩','Sentence builder','English to Spanish, from memory')}${T('pv','🔁','Verb drill','Endings, present and past')}${T('pn','📒','Grammar notes','Every tip from the course in one place')}
+  <div class="card"><h3>Tip</h3><p>Say every answer out loud. Thump does not listen, but speaking makes words come back faster.</p></div>`;
+  [['pw',wordDrill],['pl',listenDrill],['ps',sentDrill],['pv',verbDrill],['pn',openNotes]].forEach(([i,f])=>$('#'+i).onclick=()=>{click();f()});
+}
+function renderWords(){
+  const k=knownWords(),col=s=>s===null?'var(--line)':s>=.85?'var(--green)':s>=.6?'#e0a800':'var(--red)';
+  $('#main').innerHTML=`<h1 class="hd">My words · ${k.length}</h1><div class="card"><p>${k.length?'Tap a word to hear it. Green is solid, gold is shaky, red needs work.':'Words show up here as you finish lessons. Tap any of them to hear it.'}</p>${k.length?'<button class="btn sm" id="wd">Drill my words</button>':''}</div>${ES_UNITS.map((u,i)=>{const ws=k.filter(x=>u.lessons.includes(x.l));return ws.length?`<div class="card"><h3 style="color:${u.color}">Unit ${i+1}: ${u.title}</h3>${ws.map(x=>`<button class="wr" data-w="${esc(x.w[0])}"><i style="background:${col(wScore(x.w[0]))}"></i><b>${x.w[0]}</b><span>${x.w[1]}</span></button>`).join('')}</div>`:''}).join('')}`;
+  $$('.wr').forEach(b=>b.onclick=()=>say(b.dataset.w));const d=$('#wd');if(d)d.onclick=()=>{click();wordDrill()};
+}
+function setCourse(c){S.course=c;save();renderLearn.scrolled=0;paintCourse();go('learn')}
+function paintCourse(){const es=S.course==='es';$$('#crs button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='es')===es));
+  $('#nav [data-t=learn] span').textContent=es?'💬':'🎸';const s=$('#nav [data-t=songs]');s.innerHTML=es?'<span>📖</span>Words':'<span>🎵</span>Songs'}
 
 /* ============ songs ============ */
 const KEYS=['C major','G major','D major','A major','E major','F major','A minor','E minor','B minor','F minor'];
@@ -794,7 +1267,7 @@ function openScience(){
 
 /* ============ learn / practice / fretlab / me views ============ */
 let TAB='learn';
-function lessonStates(){let prev=true;const o={};for(const l of ALL){o[l.id]={done:!!S.done[l.id],open:prev||!!S.free};prev=!!S.done[l.id]}return o}
+function lessonStates(){let prev=true;const o={};for(const l of CA()){o[l.id]={done:!!S.done[l.id],open:prev||!!S.free};prev=!!S.done[l.id]}return o}
 const SAY=['Ready to groove?','Let\'s go!','Bass is life 🎸','One more lesson?','Low end, big heart!','Keep your streak alive!'];
 function nodeHTML(l,i,st,cur){
   const s=st[l.id],off=[0,38,56,38,0,-38,-56,-38][i%8],isCur=cur===l.id;
@@ -808,7 +1281,7 @@ function nodeHTML(l,i,st,cur){
   </div></div>`;
 }
 function renderLearn(){
-  const st=lessonStates(),cur=(ALL.find(l=>st[l.id].open&&!st[l.id].done)||{}).id,today=S.dayXp[ymd()]||0;
+  const st=lessonStates(),cur=(CA().find(l=>st[l.id].open&&!st[l.id].done)||{}).id,today=S.dayXp[ymd()]||0;
   const standalone=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   let h='';
   if(!standalone&&!S.hideInstall)h+=`<div class="card ban"><div>${mascot('wink',64)}</div><div><h3>Add me to your Home Screen</h3><p>In Safari tap Share ⬆️, then <b>Add to Home Screen</b>.</p><button class="btn sm ghost" id="hideInst">Got it</button></div></div>`;
@@ -817,19 +1290,25 @@ function renderLearn(){
   const prow=(a,ok,ic,t,sm)=>`<button class="prow ${ok?'dn':''}" data-a="${a}"><span class="pk">${ok?'✅':ic}</span><div><b>${t}</b><small>${sm}</small></div><i>›</i></button>`;
   if(standalone&&!S.done['1.1']&&!S.hideRestore)h+=`<div class="card"><h3>Had progress in Safari?</h3><p>The Home Screen app keeps its own save. Copy a code in Safari (Me tab), then restore it here.</p><button class="btn sm" id="rsh">Restore</button> <button class="btn sm ghost" id="rsx">No thanks</button></div>`;
   if(S.xp>=40&&Date.now()-(S.bk||0)>7*864e5)h+=`<div class="card"><h3>Back up your progress</h3><p>One tap saves a copy you can restore anytime.</p><button class="btn sm" id="bkn">Back up</button></div>`;
-  h+=`<div class="card"><h3>Today's plan</h3><p>About 15 minutes, in this order: recall old stuff, learn something new, then play it for real.</p>
+  if(isES())h+=`<div class="card"><h3>Today's plan</h3><p>About 15 minutes: recall old words, learn new ones, then train your ear.</p>
+   ${prow('rev',dd.erev||!due,'🧠','Smart Review',dd.erev?'Done':due?`${due} due`:anyDone?'Nothing due. Tap for extra practice.':'Unlocks a day after your first lesson')}
+   ${prow('les',dd.eles,'💬',curL?curL.t:'Replay any lesson',dd.eles?'Done':'Next lesson')}
+   ${prow('ew',dd.edrill,'⚡','Word drill','15 cards, aimed at the words you miss')}
+   ${prow('el',dd.elis,'👂','Listening','Tap out what you hear')}</div>`;
+  else h+=`<div class="card"><h3>Today's plan</h3><p>About 15 minutes, in this order: recall old stuff, learn something new, then play it for real.</p>
    ${prow('rev',dd.rev||!due,'🧠','Smart Review',dd.rev?'Done':due?`${due} due`:anyDone?'Nothing due. Tap for extra practice.':'Unlocks a day after your first lesson')}
    ${prow('les',dd.les,'🎸',curL?curL.t:'Replay any lesson',dd.les?'Done':'Next lesson')}
    ${prow('drill',dd.drill,'🎯','Note drill','20 quick cards, aimed at your weak notes')}
    ${prow('play',dd.play,'🥁','Play along on your bass','Real-instrument time is what builds the skill')}</div>`;
-  h+=UNITS.map((u,ui)=>`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="ubar"><small>UNIT ${ui+1}</small><h2>${u.title}</h2><p>${u.sub}</p></div><div class="nodes">${u.lessons.map((l,i)=>nodeHTML(l,i,st,cur)).join('')}</div></section>`).join('');
-  h+=ALL.every(l=>st[l.id].done)?`<div class="card cen">${mascot('cheer',120)}<h3>Course complete! 🏆</h3><p>You finished all five units. Replay any lesson to keep your streak going.</p></div>`:`<div class="card cen"><p>More units coming soon. Replay any lesson to earn more XP.</p></div>`;
+  h+=CU().map((u,ui)=>`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="ubar"><small>UNIT ${ui+1}</small><h2>${u.title}</h2><p>${u.sub}</p></div><div class="nodes">${u.lessons.map((l,i)=>nodeHTML(l,i,st,cur)).join('')}</div></section>`).join('');
+  h+=CA().every(l=>st[l.id].done)?`<div class="card cen">${mascot('cheer',120)}<h3>Course complete! 🏆</h3><p>You finished every unit. Replay any lesson to keep your streak going.</p></div>`:`<div class="card cen"><p>Replay any lesson, any time, to earn more XP.</p></div>`;
   $('#main').innerHTML=h;
   const bn=$('#bkn');if(bn)bn.onclick=openBackup;
   const rh=$('#rsh');if(rh){rh.onclick=openRestore;$('#rsx').onclick=()=>{S.hideRestore=true;save();renderLearn()}}
   $$('.prow').forEach(b=>b.onclick=()=>{click();const a=b.dataset.a;
     if(a==='rev')startReview(!due);
-    else if(a==='les'){const l=curL||ALL[0];startLesson(l)}
+    else if(a==='les'){const l=curL||CA()[0];startLesson(l)}
+    else if(a==='ew')wordDrill();else if(a==='el')listenDrill();
     else if(a==='drill')openDrill();
     else{const sg=allSongs().find(x=>songProg(x)>0);if(sg)openPlayAlong(sg.id);else{go('songs');toast('Pick a song, then tap Play along')}}});
   const hi=$('#hideInst');if(hi)hi.onclick=()=>{S.hideInstall=true;save();renderLearn()};
@@ -839,6 +1318,7 @@ function renderLearn(){
   const c=$('.node.cur');if(c&&!renderLearn.scrolled){renderLearn.scrolled=1;setTimeout(()=>c.scrollIntoView({block:'center'}),50)}
 }
 function renderPractice(){
+  if(isES())return renderPracticeES();
   $('#main').innerHTML=`<h1 class="hd">Practice</h1>
   <button class="tool" id="drillBtn"><em>⚡</em><div><b>Note drill</b><small>Quick cards that target your weak notes</small></div></button>
   <button class="tool" data-tool="tuner"><em>🎯</em><div><b>Tune by ear</b><small>Hear the E A D G target notes</small></div></button>
@@ -855,9 +1335,9 @@ function saveStatus(){
   const since=S.first?new Date(S.first).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'today';
   const ago=S.bk?Math.max(0,Math.round((Date.now()-S.bk)/864e5))+' day(s) ago':'never';
   return `<p style="margin:0 0 6px">${save.ok===false?'<b style="color:var(--red)">Saving is blocked here.</b>':'<b style="color:var(--green-d)">Saving works.</b>'} Opened ${S.launches||1} time${(S.launches||1)>1?'s':''} since ${since}.</p>
-   <p style="margin:0;font-size:13px">Running as: ${mode}<br>Address: ${esc(host+location.pathname)}<br>Last file or code backup: ${ago}</p>
+   <p style="margin:0;font-size:13px">Running as: ${mode}<br>Address: ${esc(host+location.pathname)}<br>Version: ${VER}<br>Last file or code backup: ${ago}</p>
    ${inClaude?'<p style="color:var(--red);font-size:13px">This copy runs inside Claude, where saves are not reliable. Use your GitHub Pages address instead.</p>':''}
-   <p style="font-size:13px;margin:8px 0 0">If the open count keeps going back to 1, this device is wiping the save. Use the backup below after each practice week.</p>`;
+   <p style="font-size:13px;margin:8px 0 0">If the open count keeps going back to 1, this device is wiping the save. Use the backup below after each practice week. <b>Deleting the Home Screen icon erases your progress</b>, so back up first. Updates arrive on their own.</p>`;
 }
 function weekBars(){
   const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([ymd(d),['S','M','T','W','T','F','S'][d.getDay()]])}
@@ -865,11 +1345,11 @@ function weekBars(){
   return `<p style="margin:0">${tot} min of drills, play-along and metronome. Goal: 10 a day.</p><div class="wk">${days.map(([k,l],i)=>`<div><i class="${v[i]>=10?'t':''}" style="height:${Math.round(v[i]/mx*70)}px"></i>${l}</div>`).join('')}</div>`;
 }
 function renderMe(){
-  const done=ALL.filter(l=>S.done[l.id]).length;
-  $('#main').innerHTML=`<div class="cen" style="padding-top:14px">${mascot('happy',130)}<h1 style="margin:0">Bassist</h1><p style="color:var(--mute);margin:2px 0">Learn bass one lesson at a time</p></div>
-  <div class="stat"><div><b>🔥 ${streakNow()}</b><small>Day streak</small></div><div><b>⚡ ${S.xp}</b><small>Total XP</small></div><div><b>✅ ${done}/${ALL.length}</b><small>Lessons</small></div><div><b>🧠 ${dueList().length}</b><small>Reviews due</small></div></div>
-  <div class="card"><h3>Practice this week</h3>${weekBars()}</div>
-  <div class="card"><h3>Your fretboard map</h3>${heatHTML()}</div>
+  const done=CA().filter(l=>S.done[l.id]).length;
+  $('#main').innerHTML=`<div class="cen" style="padding-top:14px">${mascot('happy',130)}<h1 style="margin:0">${isES()?'Spanish learner':'Bassist'}</h1><p style="color:var(--mute);margin:2px 0">Streak, XP and daily goal count both courses</p></div>
+  <div class="stat"><div><b>🔥 ${streakNow()}</b><small>Day streak</small></div><div><b>⚡ ${S.xp}</b><small>Total XP</small></div><div><b>✅ ${done}/${CA().length}</b><small>Lessons</small></div><div><b>🧠 ${dueList().length}</b><small>Reviews due</small></div></div>
+  ${isES()?`<div class="card"><h3>Words learned: ${knownWords().length}</h3><p>${knownWords().filter(x=>wScore(x.w[0])>=.85).length} solid. See them all in the Words tab.</p></div>`:`<div class="card"><h3>Practice this week</h3>${weekBars()}</div>
+  <div class="card"><h3>Your fretboard map</h3>${heatHTML()}</div>`}
   <div class="card"><div class="row"><span>Daily goal</span><div class="seg" id="goals">${[10,20,30,50].map(g=>`<button data-g="${g}" class="${S.goal===g?'on':''}">${g}</button>`).join('')}</div></div>
   <div class="row"><span>Unlock all lessons</span><div class="seg" id="free"><button data-v="1" class="${S.free?'on':''}">On</button><button data-v="0" class="${S.free?'':'on'}">Off</button></div></div>
   <div class="row"><span>Sound effects</span><div class="seg" id="snd"><button data-v="1" class="${S.sound?'on':''}">On</button><button data-v="0" class="${S.sound?'':'on'}">Off</button></div></div>
@@ -884,9 +1364,9 @@ function renderMe(){
   $$('#free button').forEach(b=>b.onclick=()=>{S.free=b.dataset.v==='1';save();renderMe()});
   $$('#goals button').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();renderMe()});
   $$('#snd button').forEach(b=>b.onclick=()=>{S.sound=b.dataset.v==='1';save();renderMe()});
-  $('#reset').onclick=()=>openSheet(`<h3>Reset everything?</h3><p>This erases your XP, streak and lesson progress on this device.</p><button class="btn big red" id="yes">Yes, reset</button><button class="lnk" id="no">Cancel</button>`,{},()=>{$('#no').onclick=closeSheet;$('#yes').onclick=()=>{S=defaults();save();closeSheet();go('learn');updateTop()}});
+  $('#reset').onclick=()=>openSheet(`<h3>Reset everything?</h3><p>This erases your XP, streak and lesson progress on this device.</p><button class="btn big red" id="yes">Yes, reset</button><button class="lnk" id="no">Cancel</button>`,{},()=>{$('#no').onclick=closeSheet;$('#yes').onclick=()=>{S=defaults();save();paintCourse();closeSheet();go('learn');updateTop()}});
 }
-function go(t){TAB=t;S.tab=t;save();$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#main').scrollTop=0;({learn:renderLearn,songs:renderSongs,practice:renderPractice,me:renderMe})[t]();updateTop()}
+function go(t){TAB=t;S.tab=t;save();$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#main').scrollTop=0;({learn:renderLearn,songs:isES()?renderWords:renderSongs,practice:renderPractice,me:renderMe})[t]();updateTop()}
 
 /* ============ sheet / toast / confetti ============ */
 let sheetClose=null;
@@ -911,11 +1391,13 @@ function showEx(){
   const ex=R.q[R.i];R.ex=ex;R.ans=null;R.done=false;R.check=null;R.show=null;R.col=null;
   $('#lfoot').className='';$('#lbar i').style.width=(R.i/R.q.length*100)+'%';
   const b=$('#lbody');b.scrollTop=0;
-  ({teach:rTeach,mc:rMC,tap:rTap,order:rOrder,match:rMatch,tapseq:rTapSeq,rhythm:rRhythm})[ex.k](ex,b);
+  ({teach:rTeach,mc:rMC,tap:rTap,order:rOrder,match:rMatch,tapseq:rTapSeq,rhythm:rRhythm,bank:rBank,spell:rSpell})[ex.k](ex,b);
 }
 function answered(ok,msg,sub,skipped){
   if(R.done)return;R.done=true;const ex=R.ex;
   if(!skipped){if(!ex.retry){R.graded++;if(ok)R.firstOK++;if(ex.src){const r=R.res[ex.src]||(R.res[ex.src]={bad:0});if(!ok)r.bad++}}}
+  if(ex.w&&!skipped){const e=S.w[ex.w]||(S.w[ex.w]={n:0,ok:0});if(e.n>=8){e.n/=2;e.ok/=2}e.n++;if(ok)e.ok++}
+  if(ex.say)setTimeout(()=>say(ex.say),ok?260:420);
   if(ok){R.correct++;sfxOK()}
   else{R.mistakes++;sfxBad();if(ex.k!=='match'){const fl=(ex.fails||0)+1;
     if(ex.k==='rhythm'&&fl>=3){sub=(sub||'')+'<br><small>Moving on. Rhythm comes back in Smart Review.</small>'}
@@ -930,7 +1412,7 @@ function nextEx(){
 $('#lbtn').onclick=()=>{
   if($('#lbtn').disabled)return;
   if(R.done||R.ex.k==='teach'){if(R.ex.k==='teach'){R.done=true}nextEx();return}
-  if(R.check){const r=R.check();answered(r.ok,null,r.ok?(R.ex.why||''):`Correct answer: <b>${r.right}</b>${R.ex.why?'<br>'+R.ex.why:''}`)}
+  if(R.check){const r=R.check();answered(r.ok,null,r.ok?(r.okMsg||R.ex.why||''):`Correct answer: <b>${r.right}</b>${R.ex.why?'<br>'+R.ex.why:''}`)}
 };
 function leaveLesson(){if(R&&R.cleanup){R.cleanup();R.cleanup=null}$('#lesson').hidden=true;updateTop();go(TAB)}
 $('#lx').onclick=()=>openSheet(`<div class="cen">${mascot('sad',100)}</div><h3 class="cen">Quit this lesson?</h3><p class="cen">You'll lose your progress in this lesson.</p><button class="btn big" id="stay">Keep learning</button><button class="lnk" id="quit" style="color:var(--red)">End session</button>`,{},()=>{$('#stay').onclick=closeSheet;$('#quit').onclick=()=>{closeSheet();leaveLesson()}});
@@ -942,14 +1424,17 @@ document.addEventListener('keydown',e=>{
 
 /* --- renderers --- */
 function rTeach(ex,b){
-  b.innerHTML=`<div class="teach"><div class="bounce">${mascot(ex.mood,140)}</div><div class="bubble">${ex.text}</div>${ex.fb?fbSVG(ex.fb):''}${ex.tab?tabSVG(ex.tab.seq,ex.tab.hi):''}</div>`;
+  b.innerHTML=`<div class="teach"><div class="bounce">${mascot(ex.mood||'happy',ex.words?92:140)}</div>${ex.words?`<h1 class="q" style="margin:4px 0">New words</h1><p class="hint" style="margin:0">Tap each one and say it out loud</p>${ex.words.map(w=>`<button class="wr big" data-w="${w[0]}"><span class="sp">🔊</span><b>${w[0]}</b><span>${w[1]}</span></button>`).join('')}`:ex.shadow?`<h1 class="q" style="margin:4px 0">Now say it out loud</h1><div class="bubble"><b>${ex.shadow[0]}</b><br><small style="color:var(--mute)">${ex.shadow[1]}</small></div>${spkHTML}<p class="hint">Listen, copy the sound, repeat it three times.</p>`:`<div class="bubble">${ex.text}</div>`}${ex.fb?fbSVG(ex.fb):''}${ex.tab?tabSVG(ex.tab.seq,ex.tab.hi):''}</div>`;
+  if(ex.words)$$('.wr',b).forEach(x=>x.onclick=()=>say(x.dataset.w));
+  if(ex.shadow){bindSpk(ex.shadow[0]);say(ex.shadow[0])}
   setBtn('Continue',true);
 }
 function rMC(ex,b){
-  b.innerHTML=`<h1 class="q">${ex.q}</h1>${ex.snd?'<button class="spk" id="spk" aria-label="Play">🔊</button>':''}${ex.fb?fbSVG(ex.fb):''}${ex.tab?tabSVG(ex.tab.seq,ex.tab.hi):''}<div class="opts">${ex.opts.map((o,i)=>`<button class="opt" data-i="${i}"><i>${i+1}</i>${o}</button>`).join('')}</div>`;
-  if(ex.snd){$('#spk').onclick=()=>tone(ex.snd,1.3);setTimeout(()=>tone(ex.snd,1.3),200)}
+  b.innerHTML=`<h1 class="q">${ex.q}</h1>${ex.snd?'<button class="spk" id="spk" aria-label="Play">🔊</button>':ex.tts?spkHTML+(ex.hear?'<button class="lnk" id="cant">Can\'t listen now</button>':''):''}${ex.fb?fbSVG(ex.fb):''}${ex.tab?tabSVG(ex.tab.seq,ex.tab.hi):''}<div class="opts">${ex.opts.map((o,i)=>`<button class="opt" data-i="${i}"><i>${i+1}</i>${o}</button>`).join('')}</div>`;
+  if(ex.snd){const pl=()=>[].concat(ex.snd).forEach((m,i)=>tone(m,1.3,i*.38));$('#spk').onclick=pl;setTimeout(pl,200)}
+  if(ex.tts){bindSpk(ex.tts);say(ex.tts);const c=$('#cant');if(c)c.onclick=()=>{c.outerHTML=`<p class="hint">${ex.why.split(' = ')[1]}</p>`}}
   const os=$$('.opt',b);setBtn('Check',false);
-  os.forEach(el=>el.onclick=()=>{if(R.done)return;os.forEach(x=>x.classList.remove('sel'));el.classList.add('sel');R.ans=+el.dataset.i;setBtn('Check',true);click()});
+  os.forEach(el=>el.onclick=()=>{if(R.done)return;os.forEach(x=>x.classList.remove('sel'));el.classList.add('sel');R.ans=+el.dataset.i;setBtn('Check',true);if(ex.sayOpt)say(ex.opts[R.ans]);else click()});
   R.check=()=>{const ok=R.ans===ex.a;os[ex.a].classList.add('ok');if(!ok)os[R.ans].classList.add('bad');os.forEach(x=>x.classList.remove('sel'));return {ok,right:ex.opts[ex.a]}};
 }
 function rTap(ex,b){
@@ -974,7 +1459,7 @@ function rMatch(ex,b){
   const L=ex.pairs.map((p,i)=>({t:p[0],i})),Rt=shuffle(ex.pairs.map((p,i)=>({t:p[1],i})));let selL=null,left=ex.pairs.length;
   b.innerHTML=`<h1 class="q">${ex.q}</h1><div class="mcols"><div class="opts" id="ml">${L.map(x=>`<button class="opt" data-i="${x.i}">${x.t}</button>`).join('')}</div><div class="opts" id="mr">${Rt.map(x=>`<button class="opt" data-i="${x.i}">${x.t}</button>`).join('')}</div></div>`;
   setBtn('Check',false);
-  $$('#ml .opt',b).forEach(el=>el.onclick=()=>{if(el.classList.contains('done'))return;$$('#ml .opt',b).forEach(x=>x.classList.remove('sel'));el.classList.add('sel');selL=el;click()});
+  $$('#ml .opt',b).forEach(el=>el.onclick=()=>{if(el.classList.contains('done'))return;$$('#ml .opt',b).forEach(x=>x.classList.remove('sel'));el.classList.add('sel');selL=el;if(ex.es)say(el.textContent);else click()});
   $$('#mr .opt',b).forEach(el=>el.onclick=()=>{if(!selL||el.classList.contains('done'))return;
     if(selL.dataset.i===el.dataset.i){selL.classList.remove('sel');selL.classList.add('done');el.classList.add('done');selL=null;sfxOK();if(--left===0)setTimeout(()=>answered(true,'All matched!'),250)}
     else{el.classList.add('shake');R.mistakes++;sfxBad();setTimeout(()=>el.classList.remove('shake'),400)}});
@@ -993,7 +1478,7 @@ function rTapSeq(ex,b){
 }
 /* rhythm */
 function rRhythm(ex,b){
-  const beat=60/ex.bpm,slotDur=ex.slots===8?beat/2:beat,labels=ex.slots===8?['1','&','2','&','3','&','4','&']:['1','2','3','4'];
+  const beat=60/ex.bpm,slotDur=ex.div?beat/ex.div:ex.slots===8?beat/2:beat,labels=ex.div?['1','e','&','a','2','e','&','a']:ex.slots===8?['1','&','2','&','3','&','4','&']:['1','2','3','4'];
   const draw=(now=-1)=>{b.innerHTML=`<h1 class="q">${ex.q}</h1><div class="slots">${ex.bits.map((h,i)=>`<div class="slot ${ex.slots===8?'s8':''} ${h?'hit':''} ${i===now?'now':''}"><i></i>${labels[i]}</div>`).join('')}</div><div class="hint" id="rh">${ex.bpm} BPM · listen first, then tap along</div><button class="pad" id="rpad">TAP</button><div style="display:flex;gap:10px;justify-content:center;margin-top:14px"><button class="btn ghost sm" id="rl">🔊 Listen</button><button class="btn sm" id="rs">Start</button></div>`;bind()};
   let taps=[],rec=false,t0=0,raf=0,tmr=0;
   R.cleanup=()=>{cancelAnimationFrame(raf);clearTimeout(tmr)};
@@ -1003,7 +1488,7 @@ function rRhythm(ex,b){
     const start=a.currentTime+.35;t0=start+4*beat;
     for(let i=0;i<4;i++)tick(start+i*beat,i===0);
     for(let i=0;i<ex.slots;i++){if(ex.bits[i])tone(40,Math.min(.35,slotDur*.9),t0+i*slotDur-a.currentTime,.28)}
-    for(let i=0;i<4;i++)tick(t0+i*beat,i===0);
+    for(let i=0;i<(ex.div?2:4);i++)tick(t0+i*beat,i===0);
     const total=t0+ex.slots*slotDur-a.currentTime;
     const loop=()=>{const t=a.currentTime;
       if(t<t0){const c=Math.floor((t-start)/beat);hint(t<start?'Get ready…':['1','2','3','4'][Math.max(0,Math.min(3,c))]+'…')}
@@ -1031,7 +1516,7 @@ function finishLesson(){
   if(R.cleanup)R.cleanup();
   const l=R.l,perfect=R.mistakes===0,stars=perfect?3:R.mistakes<=2?2:1,gain=xpFor(l)+(perfect?5:0),acc=R.graded?Math.round(R.firstOK/R.graded*100):100;
   const wasDone=!!S.done[l.id],firstSR=!l.sr&&!S.sr[l.id];
-  mark(l.sr?'rev':'les');
+  mark(l.mk||(l.es?'e':'')+(l.sr?'rev':'les'));
   if(l.sr)Object.keys(R.res).forEach(id=>srUpdate(id,R.res[id].bad));
   else{S.done[l.id]=Math.max(S.done[l.id]||0,stars);srUpdate(l.id,R.mistakes)}
   const before=S.dayXp[ymd()]||0;S.xp+=gain;S.dayXp[ymd()]=before+gain;
@@ -1039,12 +1524,12 @@ function finishLesson(){
   const goalHit=before<S.goal&&before+gain>=S.goal;save();
   let nx=null;
   if(!l.sr){if(l.song){const sg=allSongs().find(x=>x.id===l.song);if(sg){const ls=songLessons(sg),k=ls.findIndex(x=>x.id===l.id);nx=ls[k+1]||null}}
-    else{const st=lessonStates();nx=ALL.find(x=>st[x.id].open&&!st[x.id].done)||null}}
+    else{const st=lessonStates();nx=CA().find(x=>st[x.id].open&&!st[x.id].done)||null}}
   const secs=Math.round((Date.now()-R.t0)/1000),tm=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   $('#lbar i').style.width='100%';
   const lesson=$('#lesson');lesson.hidden=true;updateTop();
   sfxWin();confetti();
-  openSheet(`<div class="cen">${mascot('cheer',150)}<h3 style="font-size:26px;color:var(--gold)">${l.sr?'Review complete!':wasDone?'Lesson practiced!':'Lesson complete!'}</h3><div style="font-size:34px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>${streakMsg?`<p style="color:var(--orange);font-weight:800;margin:4px 0">${streakMsg}</p>`:''}${goalHit?'<p style="color:var(--green-d);font-weight:800;margin:4px 0">🎯 Daily goal reached!</p>':''}${firstSR?'<p style="margin:6px 0 10px">💤 First review is tomorrow. Sleep helps new skills stick.</p>':''}</div>
+  openSheet(`<div class="cen">${mascot('cheer',150)}<h3 style="font-size:26px;color:var(--gold)">${l.fin?l.fin:l.sr?'Review complete!':wasDone?'Lesson practiced!':'Lesson complete!'}</h3><div style="font-size:34px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>${streakMsg?`<p style="color:var(--orange);font-weight:800;margin:4px 0">${streakMsg}</p>`:''}${goalHit?'<p style="color:var(--green-d);font-weight:800;margin:4px 0">🎯 Daily goal reached!</p>':''}${firstSR?'<p style="margin:6px 0 10px">💤 First review is tomorrow. Sleep helps new skills stick.</p>':''}</div>
    <div class="summ"><div style="border-color:var(--gold)"><small style="background:var(--gold)">Total XP</small><b style="color:var(--gold)">⚡ ${gain}</b></div><div style="border-color:var(--green)"><small style="background:var(--green)">Accuracy</small><b style="color:var(--green-d)">🎯 ${acc}%</b></div><div style="border-color:var(--blue)"><small style="background:var(--blue)">Time</small><b style="color:var(--blue)">⏱ ${tm}</b></div></div>
    ${nx?`<button class="btn big" id="nxt">Next lesson: ${esc(nx.t)} →</button><div style="height:10px"></div><button class="btn big ghost" id="cont">Back to the map</button>`:`<button class="btn big" id="cont">Continue</button>`}`,{sticky:true,onclose:()=>{go(l.home||'learn');if(!l.home||l.home==='learn')setTimeout(()=>{const c=$('.node.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},80)}},()=>{$('#cont').onclick=closeSheet;const nb=$('#nxt');if(nb)nb.onclick=()=>{sheetClose=null;closeSheet();go(l.home||'learn');startLesson(nx)}});
 }
@@ -1088,8 +1573,14 @@ try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigat
 const bootTs=S.ts||0;
 S.launches=(S.launches||0)+1;S.first=S.first||Date.now();save();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
+/* self-update: no need to remove and re-add the Home Screen icon */
+const VER=8;
+async function checkUpdate(){if(!/^https?:$/.test(location.protocol))return;try{const t=await(await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text(),m=/thump-v(\d+)/.exec(t);if(m&&+m[1]>VER)$('#upd').hidden=false}catch(e){}}
+$('#upd').onclick=async()=>{save();$('#upd').textContent='Updating…';try{const r=await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),sleep(4000)]);if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});checkUpdate();
+$$('#crs button').forEach(b=>b.onclick=()=>{click();if(b.dataset.c!==S.course)setCourse(b.dataset.c)});paintCourse();
 go(['learn','songs','practice','me'].includes(S.tab)?S.tab:'learn');
-idbGet().then(j=>{idbReady=true;if(!j){save();return}try{const o=JSON.parse(j);if((o.ts||0)>bootTs&&$('#lesson').hidden){S=Object.assign(defaults(),o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}go(TAB)}}catch(e){}});
+idbGet().then(j=>{idbReady=true;if(!j){save();return}try{const o=JSON.parse(j);if((o.ts||0)>bootTs&&$('#lesson').hidden){S=Object.assign(defaults(),o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}paintCourse();go(TAB)}}catch(e){}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 </script>
