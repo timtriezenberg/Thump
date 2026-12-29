@@ -12,8 +12,10 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Thump">
+<link rel="apple-touch-icon" sizes="180x180" href="thump-icon-180.png">
+<link rel="apple-touch-icon" sizes="1024x1024" href="thump-icon-1024.png">
+<link rel="icon" type="image/png" sizes="192x192" href="thump-icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=11">
 <style>
 :root{--bg:#fff;--card:#fff;--ink:#3c3c3c;--mute:#8b8b8b;--line:#e5e5e5;--soft:#f4f4f6;--pri:#7b5cfa;--pri-d:#5b3fd6;--green:#3ec46d;--green-d:#2a9a50;--green-bg:#d9f7e3;--red:#ff4b4b;--red-d:#d63a3a;--red-bg:#ffdede;--gold:#ffc800;--orange:#ff9600;--blue:#1cb0f6;--wood:#7a5233;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 @media (prefers-color-scheme:dark){:root{--bg:#131f24;--card:#1b2b32;--ink:#e8eef0;--mute:#8a9ba3;--line:#2f434c;--soft:#22343c;--green-bg:#1d3d2a;--red-bg:#4a2326;--wood:#5b3d27}}
@@ -1635,7 +1637,7 @@ const bootTs=S.ts||0;
 S.launches=(S.launches||0)+1;S.first=S.first||Date.now();save();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
 /* self-update: no need to remove and re-add the Home Screen icon */
-const VER=11;
+const VER=12;
 async function checkUpdate(){if(!/^https?:$/.test(location.protocol))return;try{const t=await(await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text(),m=/thump-v(\d+)/.exec(t);if(m&&+m[1]>VER)$('#upd').hidden=false}catch(e){}}
 $('#upd').onclick=async()=>{save();$('#upd').textContent='Updating…';try{const r=await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),sleep(4000)]);if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});checkUpdate();
