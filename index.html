@@ -302,7 +302,17 @@ const idbGet=()=>{try{return idbOpen().then(db=>new Promise(res=>{const q=db.tra
 function save(){S.ts=Date.now();const j=JSON.stringify(S);save.ok=true;try{localStorage.setItem(KEY,j)}catch(e){save.ok=false}idbPut(j)}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 const packCode=()=>'THUMP1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-function unpackCode(t){try{t=(t||'').trim();if(!t.startsWith('THUMP1:'))return null;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(7)))));return o&&typeof o==='object'&&o.done&&typeof o.xp==='number'?o:null}catch(e){return null}}
+function unpackCode(t){try{                                 // forgiving: ignores extra text, spaces, line breaks and quotes around the code
+  t=String(t||'').normalize('NFKC');const m=/THUMP\s*1\s*:/i.exec(t);if(!m)return null;
+  const rest=t.slice(m.index+m[0].length).trim();
+  for(const c of [rest,rest.split(/\s+/)[0]])try{
+    const b=(/^[A-Za-z0-9+\/]+/.exec(c.replace(/[^A-Za-z0-9+\/=]/g,x=>/[\s\u200b-\u200f\u2028-\u202f\u2060\ufeff\u00ad]/.test(x)?'':'='))||[''])[0];
+    const o=JSON.parse(decodeURIComponent(escape(atob(b+'='.repeat((4-b.length%4)%4)))));if(o&&typeof o==='object'&&o.done&&typeof o.xp==='number')return o}catch(e){}
+  return null}catch(e){return null}}
+/* start partway: everything before this lesson counts as done (1 star), nothing already earned is touched */
+function jumpTo(l){const a=(/^es/.test(l.id)?ES_ALL:BASS_ALL);let n=0;for(const x of a){if(x===l)break;if(!S.done[x.id]){S.done[x.id]=1;if(!S.sr[x.id])S.sr[x.id]={b:0,d:addDays(1+n%4)};n++}}save();updateTop();return n}
+/* short code: "bass 3-5" or "spanish 2-1" means unit and lesson as shown on the map */
+function shortCode(t){const m=/^\W*(bass|spanish)\W*(\d+)\D+(\d+)\W*$/i.exec(t||'');if(!m)return null;const u=(/b/i.test(m[1][0])?UNITS:ES_UNITS)[m[2]-1];return u&&u.lessons[m[3]-1]||null}
 const streakNow=()=>(S.last===ymd()||S.last===yest())?S.streak:0;
 const didNow=()=>{if(!S.did||S.did.d!==ymd())S.did={d:ymd()};return S.did};
 const mark=k=>{didNow()[k]=1;save()};
@@ -1319,10 +1329,11 @@ function openBackup(){
     $('#bkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);S.bk=Date.now();save();toast('Copied')}catch(e){ta.focus();ta.select();ta.setSelectionRange(0,code.length);toast('Selected. Tap Copy in the popup.')}}});
 }
 function openRestore(){
-  openSheet(`<h3>Restore progress</h3><p>Paste your code. This replaces what is saved here.</p><textarea class="in" id="rc" placeholder="THUMP1:..."></textarea><button class="btn big" id="rgo">Restore</button><label class="lnk" style="display:block;text-align:center">Or choose a backup file<input type="file" id="rf" accept=".txt,text/plain" hidden></label>`,{},()=>{
+  openSheet(`<h3>Restore progress</h3><p>Paste your full code to replace what is saved here. No code? Type your spot, like <b>bass 3-5</b> for unit 3, lesson 5.</p><textarea class="in" id="rc" placeholder="Paste a code, or type bass 3-5" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea><button class="btn big" id="rgo">Restore</button><label class="lnk" style="display:block;text-align:center">Or choose a backup file<input type="file" id="rf" accept=".txt,text/plain" hidden></label>`,{},()=>{
     $('#rf').onchange=async e=>{const f=e.target.files[0];if(f){$('#rc').value=(await f.text()).trim();$('#rgo').click()}};
-    $('#rgo').onclick=()=>{const o=unpackCode($('#rc').value);if(!o){toast('That code does not look right');return}
-      S=Object.assign(defaults(),o);save();closeSheet();go('learn');toast('Progress restored ✅')}});
+    $('#rgo').onclick=()=>{const v=$('#rc').value,sc=shortCode(v);if(sc){jumpTo(sc);S.course=/^es/.test(sc.id)?'es':'bass';save();paintCourse();closeSheet();go('learn');toast('You are now at '+sc.t);return}
+      const o=unpackCode(v);if(!o){toast(/THUMP/i.test(v)?'Part of the code is missing. Try bass 3-5 instead.':'Paste a Thump code, or type a spot like bass 3-5');return}
+      S=Object.assign(defaults(),o);save();paintCourse();closeSheet();go('learn');toast('Progress restored ✅')}});
 }
 
 /* ============ science sheet ============ */
@@ -1377,7 +1388,7 @@ function renderLearn(){
     else{const sg=allSongs().find(x=>songProg(x)>0);if(sg)openPlayAlong(sg.id);else{go('songs');toast('Pick a song, then tap Play along')}}});
   const hi=$('#hideInst');if(hi)hi.onclick=()=>{S.hideInstall=true;save();renderLearn()};
   $$('.lrow').forEach(n=>n.onclick=()=>{const l=byId(n.dataset.id),s=st[l.id];click();
-    if(!s.open&&!s.done){toast('Finish the lesson before this one to unlock it');return}
+    if(!s.open&&!s.done){openSheet(`<div class="cen">${mascot('think',90)}</div><h3 class="cen">Start from here?</h3><p class="cen">Every lesson before <b>${l.t}</b> will be marked done, so this one is next. You can still replay them.</p><button class="btn big" id="jgo">Start from here</button><button class="lnk" id="jno">Cancel</button>`,{},()=>{$('#jno').onclick=closeSheet;$('#jgo').onclick=()=>{jumpTo(l);closeSheet();go('learn');toast('You are now at '+l.t)}});return}
     openSheet(`<div class="cen">${mascot('happy',90)}</div><h3 class="cen">${l.t}</h3><p class="cen">${l.d||''}</p><button class="btn big" id="goL">Start · +${xpFor(l)} XP</button>`,{},()=>{$('#goL').onclick=()=>{closeSheet();startLesson(l)}})});
 }
 function renderPractice(){
@@ -1637,7 +1648,7 @@ const bootTs=S.ts||0;
 S.launches=(S.launches||0)+1;S.first=S.first||Date.now();save();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
 /* self-update: no need to remove and re-add the Home Screen icon */
-const VER=12;
+const VER=13;
 async function checkUpdate(){if(!/^https?:$/.test(location.protocol))return;try{const t=await(await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text(),m=/thump-v(\d+)/.exec(t);if(m&&+m[1]>VER)$('#upd').hidden=false}catch(e){}}
 $('#upd').onclick=async()=>{save();$('#upd').textContent='Updating…';try{const r=await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),sleep(4000)]);if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});checkUpdate();

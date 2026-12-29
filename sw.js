@@ -1,4 +1,4 @@
-const CACHE='thump-v12';
+const CACHE='thump-v13';
 const FILES=['./','./index.html','./manifest.webmanifest','./thump-icon-180.png','./thump-icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
